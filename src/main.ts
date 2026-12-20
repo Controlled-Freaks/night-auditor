@@ -1,11 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { budgetedProviders, omegaSpendUsd } from "./runtime/budget.js";
 import { loadConfig } from "./runtime/config.js";
 import { loadEnv } from "./runtime/env.js";
 import { activity } from "./runtime/activity.js";
-import { runsDir } from "./runtime/fsx.js";
+import { runsDir, setRunsDir } from "./runtime/fsx.js";
 import { bootId, log, startHeartbeat } from "./runtime/log.js";
 import { reapStale } from "./runtime/reaper.js";
 import { isFinished, runNight } from "./runtime/runner.js";
@@ -61,17 +61,20 @@ function tirionPid(): number | undefined {
   }
 }
 
-export async function main(argv: string[]): Promise<number> {
-  const args = parseArgs(argv);
-  loadEnv();
-  log("boot", { reason: process.env.NA_BOOT_REASON ?? "start", argv });
-  const pidDir = join(runsDir(), "pids");
-  await reapStale(pidDir);
+// Test seam: NA_FAKES=1 swaps in the local git repos and fakes from the night tests (state in NA_FAKES_DIR).
+async function fakeDeps(dir: string): Promise<NightDeps> {
+  const fx = await import(new URL("../test/fixtures/night-fakes.mjs", import.meta.url).href);
+  Object.assign(process.env, fx.gitEnv);
+  process.env.FAKE_TIRION_STATE_DIR ??= join(dir, "fake-state");
+  const world = existsSync(join(dir, "svelte")) ? undefined : fx.makeWorld(dir);
+  return fx.makeDeps(dir, { world }) as NightDeps;
+}
 
+function realDeps(args: Args): NightDeps {
   const cfg = loadConfig();
   const { haiku, opus } = budgetedProviders({ maxRunUsd: cfg.omegaMaxRunUsd });
   const token = process.env.SONAR_TOKEN;
-  const deps: NightDeps = {
+  return {
     cfg,
     fake: args.fake,
     haiku,
@@ -79,6 +82,20 @@ export async function main(argv: string[]): Promise<number> {
     sonar: token ? sonarClient({ token }) : undefined,
     notify: process.env.NTFY_URL ? async (t) => void (await fetch(process.env.NTFY_URL!, { method: "POST", body: t })) : undefined,
   };
+}
+
+export async function main(argv: string[]): Promise<number> {
+  const args = parseArgs(argv);
+  loadEnv();
+  if (process.env.NA_RUNS) setRunsDir(resolve(process.env.NA_RUNS));
+  const fakesDir = process.env.NA_FAKES ? resolve(process.env.NA_FAKES_DIR ?? ".work/fakes") : undefined;
+  log("boot", { reason: process.env.NA_BOOT_REASON ?? "start", argv });
+  const pidDir = join(runsDir(), "pids");
+  await reapStale(pidDir);
+
+  const deps = fakesDir ? await fakeDeps(fakesDir) : realDeps(args);
+  const cfg = deps.cfg;
+  const dbPath = fakesDir ? join(fakesDir, "omega.sqlite") : undefined;
 
   let night = "";
   const stopBeat = startHeartbeat(cfg.heartbeatMs, () => ({
@@ -111,7 +128,7 @@ export async function main(argv: string[]): Promise<number> {
   while (next) {
     night = next.nightId;
     const t0 = Date.now();
-    const r = await runNight(next, deps);
+    const r = await runNight(next, deps, dbPath);
     log("night.end", { night, status: r.status, resumed: r.resumed, ms: Date.now() - t0 }, night);
     if (r.status !== "succeeded") {
       code = 1;

@@ -19,8 +19,10 @@ if [ -z "${NA_ANTHROPIC_KEY:-}" ] && [ -n "${ANTHROPIC_CREDITS_API_KEY:-}" ]; th
   export NA_ANTHROPIC_KEY="$ANTHROPIC_CREDITS_API_KEY"
 fi
 mkdir -p "$RUNS"
-rm -f "$RUNS/STOP"
-nohup perl -e 'setpgrp; exec @ARGV' bash -c 'while [ ! -e "$0/STOP" ]; do node "$1" "${@:2}" && break; sleep 5; done' "$RUNS" "$MAIN" "$@" >> "$RUNS/runner.out" 2>&1 < /dev/null &
+rm -f "$RUNS/STOP" "$RUNS/HALTED"
+# A leftover pgid file means the last runner died without finishing.
+if [ -f "$RUNS/runner.pgid" ]; then export NA_BOOT_REASON=restart; fi
+nohup perl -e 'setpgrp; exec @ARGV' scripts/run-loop.sh "$RUNS" "$MAIN" "$@" >> "$RUNS/runner.out" 2>&1 < /dev/null &
 PGID=$!
 # Wait (max 2 s) for perl to become its own group leader.
 for _ in $(seq 1 40); do

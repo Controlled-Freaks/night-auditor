@@ -43,4 +43,22 @@ describe("start.sh and stop.sh", () => {
     expect(groupAlive(pgid)).toBe(false);
     expect(existsSync(join(runs, "STOP"))).toBe(true);
   }, 30000);
+
+  it("halts after 5 failing exits and boots later runs as restart", async () => {
+    const dir = resolve(tmpDir());
+    runs = join(dir, "runs");
+    mkdirSync(runs, { recursive: true });
+    const main = join(dir, "main.mjs");
+    writeFileSync(main, `import { appendFileSync } from "node:fs";\nappendFileSync(${JSON.stringify(join(dir, "boots"))}, (process.env.NA_BOOT_REASON ?? "start") + "\\n");\nprocess.exit(1);\n`);
+    env = { ...process.env, NA_RUNS: runs, NA_MAIN: main, NA_BACKOFF: "0 0 0 0 0" };
+    execFileSync("scripts/start.sh", { env });
+    const halted = join(runs, "HALTED");
+    const t0 = Date.now();
+    while (!existsSync(halted) && Date.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 100));
+    expect(readFileSync(halted, "utf8")).toContain("5 consecutive");
+    const line = JSON.parse(readFileSync(join(runs, "night-shift.log"), "utf8").trim().split("\n").at(-1)!);
+    expect(line).toMatchObject({ kind: "halt" });
+    expect(line.reason).toContain("5 consecutive");
+    expect(readFileSync(join(dir, "boots"), "utf8").trim().split("\n")).toEqual(["start", "restart", "restart", "restart", "restart"]);
+  }, 30000);
 });
