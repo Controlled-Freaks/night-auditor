@@ -1,5 +1,13 @@
 import { readFileSync } from "node:fs";
 
+export interface ChecksConfig {
+  install: string;
+  test: string;
+  rerunCount: number;
+  rerunTimeoutS: number;
+  mutation: { enabled: boolean; timeoutS: number; command: string };
+}
+
 export interface NightConfig {
   forkRepo: string;
   forkDir: string;
@@ -13,6 +21,7 @@ export interface NightConfig {
   circuitBreaker: number;
   sonarProject: string;
   heartbeatMs: number;
+  checks?: ChecksConfig;
 }
 
 export function loadConfig(path = "config/night.json"): NightConfig {

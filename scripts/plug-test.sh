@@ -2,7 +2,7 @@
 # Pull-the-plug test (docs/design.md sec. 5).
 # Usage: plug-test.sh [--mode kill9|sighup|term] [--rounds N] [--real-tirion] [--local]
 # --local runs on temp git repos and fakes (free, offline); without it the real fork and na/plug-* branches are used.
-# Env: NA_PLUG_DAY (replay day, default 2026-01-05), NA_PLUG_MAX_DELAY (seconds, default 10), NA_MAIN.
+# Env: NA_PLUG_DAY (replay day, default 2026-01-05), NA_PLUG_MAX_DELAY (seconds, default 10), NA_MAIN, FAKE_TIRION_SLEEP_MS (--local, default 15000 so the plug lands mid-run).
 cd "$(dirname "$0")/.." || exit 1
 ROOT=$(pwd)
 MODE=kill9
@@ -101,7 +101,7 @@ round() {
     RUNS=$D/runs
     FAKES=$D/fakes
     FORK=$FAKES/svelte
-    export NA_FAKES=1 NA_FAKES_DIR=$FAKES FAKE_TIRION_SLEEP_MS=${FAKE_TIRION_SLEEP_MS:-1500}
+    export NA_FAKES=1 NA_FAKES_DIR=$FAKES FAKE_TIRION_SLEEP_MS=${FAKE_TIRION_SLEEP_MS:-15000}
   else
     D=
     RUNS=$ROOT/runs
@@ -173,7 +173,7 @@ round() {
 
   # assertions
   if [ "$late" = 1 ]; then
-    row "resume line after the kill" PASS "n/a, night ended before the plug"
+    row "resume line after the kill" FAIL "plug missed, night ended before the plug"
   elif [ "$MODE" = sighup ] && ! tail -n +$((killed + 1)) "$LOG" | jq -Rn '[inputs|fromjson?|select(.kind=="boot")]|length>0' | grep -q true; then
     row "resume line after the kill" PASS "n/a, runner survived"
   elif tail -n +$((killed + 1)) "$LOG" | jq -Rn --arg n "$NIGHT" '[inputs|fromjson?|select(.night==$n and .kind=="resume")]|length>0' | grep -q true; then

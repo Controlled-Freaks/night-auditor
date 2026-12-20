@@ -6,7 +6,12 @@ export interface VerifierInput {
   finding: SelectedFinding;
   diff: string;
   claim: string;
-  checks: { testsPassed: boolean; testSummary: string; mutation?: string; reruns?: string };
+  checks: {
+    testsPassed: boolean;
+    testSummary: string;
+    reruns?: { runs: number; failures: number; flaky: boolean };
+    mutation?: { killed: number; survived: number; noCoverage: number; timeout: number; score: number | null };
+  };
 }
 
 export interface VerifierOutput {
@@ -60,13 +65,23 @@ export function claimMismatches(diff: string, claim: string): string[] {
     .map((f) => `claim names ${f} but the diff does not touch it`);
 }
 
+// Surviving mutants never reject on their own; they only show up in the reasons.
+function survivorNote({ mutation: m }: VerifierInput["checks"]): string | null {
+  const left = m ? m.survived + m.noCoverage : 0;
+  return m && left > 0 ? `${left} mutants survived or uncovered (score ${m.score ?? "n/a"})` : null;
+}
+
 // Deterministic checks; a reject result, or null when the model should look.
 export function preCheck(input: VerifierInput): VerifierOutput | null {
   const reasons: string[] = [];
   if (input.diff.trim() === "") reasons.push("empty diff");
   else if (changedLineCount(input.diff) > MAX_CHANGED_LINES) reasons.push(`diff over ${MAX_CHANGED_LINES} changed lines`);
   if (!input.checks.testsPassed) reasons.push("tests failed");
+  const { reruns } = input.checks;
+  if (reruns?.flaky) reasons.push(`flaky: ${reruns.failures} of ${reruns.runs} reruns failed`);
   if (reasons.length === 0) return null;
+  const note = survivorNote(input.checks);
+  if (note) reasons.push(note);
   return { verdict: "reject", reasons, claimMismatches: claimMismatches(input.diff, input.claim) };
 }
 
@@ -99,7 +114,8 @@ export async function runVerifier(input: VerifierInput, provider: ModelProvider)
     });
     const out = validateVerifierOutput(parseJson(textOf(res.content)));
     const extra = claimMismatches(input.diff, input.claim).filter((m) => !out.claimMismatches.includes(m));
-    return { ...out, claimMismatches: [...out.claimMismatches, ...extra] };
+    const note = survivorNote(input.checks);
+    return { ...out, reasons: note ? [...out.reasons, note] : out.reasons, claimMismatches: [...out.claimMismatches, ...extra] };
   } catch {
     // Fail closed: never pass by default.
     return { verdict: "reject", reasons: ["verifier output invalid"], claimMismatches: [] };

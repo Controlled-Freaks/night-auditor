@@ -17,6 +17,13 @@ import { DB_PATH, openJournal } from "./journal.js";
 import { readJson, runsDir, writeAtomic } from "./fsx.js";
 import { log } from "./log.js";
 
+export interface NightResult {
+  status: string;
+  resumed: boolean;
+  step?: string;
+  error?: string;
+}
+
 interface Saved {
   workflowRunId: string;
   checkpoint: AgentWorkflowCheckpoint;
@@ -29,7 +36,7 @@ export function isFinished(night: string): boolean {
 }
 
 // Run one night, or resume it from runs/<night>/checkpoint.json when that has no finished phase.
-export async function runNight(input: NightInput, deps: NightDeps, dbPath = DB_PATH): Promise<{ status: string; resumed: boolean }> {
+export async function runNight(input: NightInput, deps: NightDeps, dbPath = DB_PATH): Promise<NightResult> {
   const night = input.nightId;
   const saved = readJson<Saved>(checkpointFile(night));
   if (saved?.checkpoint.phase === "finished") return { status: "succeeded", resumed: false };
@@ -46,8 +53,10 @@ export async function runNight(input: NightInput, deps: NightDeps, dbPath = DB_P
   const runtime = new OmegaRuntime({ tools, providers: new ProviderRegistry(), trace });
 
   let rootId: string | undefined;
+  let failed: { step?: string; error?: string } | undefined;
   const onEvent = (e: AgentWorkflowStreamEvent): void => {
     rootId ??= e.workflowRunId;
+    if (e.kind === "workflow.step.failed") failed ??= { step: e.nodeId, error: e.error ?? e.step?.error };
     if (e.kind !== "workflow.checkpointed" || !e.checkpoint || e.workflowRunId !== rootId) return;
     const cp = e.checkpoint;
     writeAtomic(checkpointFile(night), JSON.stringify({ workflowRunId: e.workflowRunId, checkpoint: cp }));
@@ -68,5 +77,7 @@ export async function runNight(input: NightInput, deps: NightDeps, dbPath = DB_P
   } else {
     out = await runner.run(wf.workflow, { input: input as never });
   }
-  return { status: out.status, resumed: !!saved };
+  if (out.status === "succeeded") return { status: out.status, resumed: !!saved };
+  const bad = failed ?? out.steps.filter((s) => s.status === "failed").map((s) => ({ step: s.nodeId, error: s.error }))[0];
+  return { status: out.status, resumed: !!saved, step: bad?.step, error: bad?.error?.slice(0, 500) };
 }

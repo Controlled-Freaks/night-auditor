@@ -6,7 +6,7 @@ const dist = resolve("dist-plug");
 
 function plug(args: string[]): void {
   const r = spawnSync("scripts/plug-test.sh", ["--local", ...args], {
-    env: { ...process.env, NA_MAIN: `${dist}/main.js`, NA_PLUG_MAX_DELAY: "3" },
+    env: { ...process.env, NA_MAIN: `${dist}/main.js`, NA_PLUG_MAX_DELAY: "3", FAKE_TIRION_SLEEP_MS: "6000" },
     encoding: "utf8",
   });
   expect(r.status, r.stdout + r.stderr).toBe(0);

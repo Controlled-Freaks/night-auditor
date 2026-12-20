@@ -31,7 +31,7 @@ finding: input -> worktree -> fix -> commit_push -> local_checks -> verifier
 | worktree | `toolStep` | `git worktree` per finding | none | local |
 | fix / refix | `toolStep` wrapping `SubagentSupervisor` | **Tirion headless**, the only writer; Vortex on | Tirion's own (Sonnet 5.5 build, Haiku utility) | yes (Tirion session, file edits) |
 | commit_push(2) | `toolStep` | commit with key trailer, push branch | none | yes |
-| local_checks | `toolStep` | vitest, Stryker `--mutate` on changed lines, new tests x50 | none | local |
+| local_checks | `toolStep` | install once, vitest, new tests x`rerunCount`, Stryker `--mutate` on changed lines (`config/night.json` `checks`) | none | local |
 | verifier | `agentStep` | adversarial: diff vs claim, test evidence; read-only tools only; never sees Tirion's reasoning | Opus 5.5 | no |
 | open_pr | `toolStep` | `gh pr create` fix branch -> `audit/<night>` bundle branch | none | yes |
 | gate / gate2 | `toolStep` (readOnly) | wait for the Actions scan on head SHA, read PR quality gate | none | no |

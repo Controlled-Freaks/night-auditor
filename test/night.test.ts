@@ -98,6 +98,21 @@ describe("night workflow end to end", () => {
   }, 120_000);
 });
 
+describe("failed night", () => {
+  it("reports the failing step and a truncated error", async () => {
+    const dir = setup();
+    const deps = makeDeps(dir, { world: makeWorld(dir) });
+    deps.exec = async () => {
+      throw new Error("boom " + "x".repeat(600));
+    };
+    const r = await runNight(input, deps, join(dir, "omega.sqlite"));
+    expect(r.status).toBe("failed");
+    expect(r.step).toBe("intake");
+    expect(r.error).toMatch(/^boom x/);
+    expect(r.error!.length).toBeLessThanOrEqual(500);
+  });
+});
+
 describe("kill and resume", () => {
   const dist = resolve("dist-test");
   beforeAll(() => {

@@ -10,5 +10,16 @@
   "tirionMaxRequests": 80,
   "circuitBreaker": 3,
   "sonarProject": "Controlled-Freaks_svelte",
-  "heartbeatMs": 60000
+  "heartbeatMs": 60000,
+  "checks": {
+    "install": "pnpm install --frozen-lockfile --prefer-offline",
+    "test": "pnpm vitest run --changed {baseSha}",
+    "rerunCount": 50,
+    "rerunTimeoutS": 900,
+    "mutation": {
+      "enabled": true,
+      "timeoutS": 1200,
+      "command": "npx --yes -p @stryker-mutator/core@9 -p @stryker-mutator/vitest-runner@9 stryker run --testRunner vitest --mutate {mutate} --reporters json,clear-text --concurrency 2 --tempDirName .stryker-tmp"
+    }
+  }
 }

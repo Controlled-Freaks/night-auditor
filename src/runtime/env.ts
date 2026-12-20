@@ -9,10 +9,19 @@ export function loadEnv(path = ".env"): void {
     const eq = line.indexOf("=");
     if (eq < 1) continue;
     const key = line.slice(0, eq).replace(/^export\s+/, "").trim();
-    let value = line.slice(eq + 1).trim();
-    if (/^(".*"|'.*')$/.test(value)) value = value.slice(1, -1);
-    if (process.env[key] === undefined) process.env[key] = value;
+    const value = parseValue(line.slice(eq + 1).trim());
+    if (value && process.env[key] === undefined) process.env[key] = value;
   }
+}
+
+// Quoted values end at the closing quote; bare values lose a trailing " # comment".
+function parseValue(v: string): string {
+  const q = v[0];
+  if (q === '"' || q === "'") {
+    const end = v.indexOf(q, 1);
+    if (end > 0) return v.slice(1, end);
+  }
+  return v.replace(/(^|\s+)#.*$/, "").trim();
 }
 
 export function requireEnv(name: string): string {

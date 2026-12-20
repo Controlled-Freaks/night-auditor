@@ -129,8 +129,9 @@ export async function main(argv: string[]): Promise<number> {
     night = next.nightId;
     const t0 = Date.now();
     const r = await runNight(next, deps, dbPath);
-    log("night.end", { night, status: r.status, resumed: r.resumed, ms: Date.now() - t0 }, night);
+    log("night.end", { night, status: r.status, resumed: r.resumed, ms: Date.now() - t0, step: r.step, error: r.error }, night);
     if (r.status !== "succeeded") {
+      process.stderr.write(`night ${night} ${r.status}${r.step ? ` at step ${r.step}` : ""}: ${r.error ?? "no error message"}\n`);
       code = 1;
       break;
     }

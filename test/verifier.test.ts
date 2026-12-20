@@ -57,6 +57,19 @@ describe("preCheck", () => {
     expect(r).toMatchObject({ verdict: "reject", reasons: ["tests failed"] });
   });
 
+  it("rejects flaky reruns but not a clean rerun or a plain failure count of zero", () => {
+    const checks = (runs: number, failures: number) => ({ testsPassed: true, testSummary: "", reruns: { runs, failures, flaky: failures > 0 && failures < runs } });
+    expect(preCheck(input({ checks: checks(50, 0) }))).toBeNull();
+    expect(preCheck(input({ checks: checks(7, 1) }))).toMatchObject({ verdict: "reject", reasons: ["flaky: 1 of 7 reruns failed"] });
+  });
+
+  it("does not reject on surviving mutants alone", () => {
+    const mutation = { killed: 3, survived: 2, noCoverage: 1, timeout: 0, score: 50 };
+    expect(preCheck(input({ checks: { testsPassed: true, testSummary: "", mutation } }))).toBeNull();
+    const r = preCheck(input({ checks: { testsPassed: false, testSummary: "", mutation } }));
+    expect(r?.reasons).toEqual(["tests failed", "3 mutants survived or uncovered (score 50)"]);
+  });
+
   it("collects several reasons and claim mismatches on a reject", () => {
     const r = preCheck(input({ diff: "", claim: "edited src/gone.ts", checks: { testsPassed: false, testSummary: "" } }));
     expect(r?.reasons).toEqual(["empty diff", "tests failed"]);
@@ -89,9 +102,16 @@ describe("runVerifier", () => {
 
   it("sends only finding, diff, claim and checks", async () => {
     const m = model(pass);
-    await runVerifier(input({ checks: { testsPassed: true, testSummary: "s", mutation: "80%", reruns: "50/50" } }), m);
+    await runVerifier(input({ checks: { testsPassed: true, testSummary: "s", reruns: { runs: 50, failures: 0, flaky: false }, mutation: { killed: 4, survived: 1, noCoverage: 0, timeout: 0, score: 80 } } }), m);
     const user = m.requests[0]!.messages.find((x) => x.role === "user")!;
     expect(Object.keys(JSON.parse(user.content as string) as object)).toEqual(["finding", "diff", "claim", "checks"]);
+  });
+
+  it("keeps a model pass but lists surviving mutants in the reasons", async () => {
+    const mutation = { killed: 3, survived: 1, noCoverage: 0, timeout: 0, score: 75 };
+    const out = await runVerifier(input({ checks: { testsPassed: true, testSummary: "s", mutation } }), model(pass));
+    expect(out.verdict).toBe("pass");
+    expect(out.reasons).toEqual(["ok", "1 mutants survived or uncovered (score 75)"]);
   });
 
   it("adds deterministic claim mismatches to a model pass", async () => {

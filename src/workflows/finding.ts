@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { defineWorkflow, inputStep, outputStep, toolStep, workflowEdge, type JsonObject, type OmegaWorkflow } from "@future-agi/omega-core";
@@ -9,6 +9,7 @@ import { runsDir, writeAtomic } from "../runtime/fsx.js";
 import { log } from "../runtime/log.js";
 import { branchOf, changedLines, commitIfChanged, diffStat, ensureWorktree, keyOf, pushBranch } from "../tools/git.js";
 import { ensurePr, mergeIfGreen } from "../tools/github.js";
+import { ledgerFields, localChecks, type ChecksResult } from "../tools/checks.js";
 import { loadLedger } from "../tools/report.js";
 import { runTirion, sumNightTirionCost, TirionRetryableError, type TirionRunResult } from "../tools/tirion.js";
 import { mkTool, type FindingInput, type NightDeps } from "./deps.js";
@@ -26,36 +27,12 @@ interface Out {
 const ctxOf = (a: JsonObject): FindingInput => a.ctx as unknown as FindingInput;
 const keyFor = (c: FindingInput): string => keyOf(c.nightId, c.finding.findingId);
 const wtPath = (d: NightDeps, c: FindingInput): string => resolve(d.cfg.wtRoot, keyFor(c));
-const tail = (s: string, n = 2000): string => (s.length > n ? s.slice(-n) : s);
 
 async function git(cwd: string, args: string[]): Promise<string> {
   return (await run("git", args, { cwd, maxBuffer: 64 * 1024 * 1024 })).stdout;
 }
 
-export interface ChecksResult extends JsonObject {
-  ran: boolean;
-  passed: boolean;
-  skipped: string | null;
-  cmd: string | null;
-  tail: string;
-}
-
-// Target repo tests for the changed package only; no test command means skip, not fail.
-export async function localChecks(wt: string, baseSha: string, testCmd?: string): Promise<ChecksResult> {
-  // ponytail: Stryker --mutate on changed lines and 50x reruns of new tests are a separate milestone.
-  const cmd = testCmd ?? (existsSync(join(wt, "package.json")) ? `pnpm vitest run --changed ${baseSha}` : undefined);
-  const skip = (reason: string, out = ""): ChecksResult => ({ ran: false, passed: true, skipped: reason, cmd: cmd ?? null, tail: out });
-  if (!cmd) return skip("no test command");
-  try {
-    const r = await run("sh", ["-c", cmd], { cwd: wt, timeout: 600_000, maxBuffer: 64 * 1024 * 1024 });
-    return { ran: true, passed: true, skipped: null, cmd, tail: tail(r.stdout + r.stderr) };
-  } catch (err) {
-    const e = err as { code?: number | string; stdout?: string; stderr?: string };
-    const out = tail(`${e.stdout ?? ""}${e.stderr ?? ""}`);
-    if (e.code === 127) return skip("no test command", out);
-    return { ran: true, passed: false, skipped: null, cmd, tail: out };
-  }
-}
+export { localChecks, type ChecksResult };
 
 const refixKey = (K: string): string => `${K}.r2`;
 
@@ -240,21 +217,28 @@ export function buildFindingWorkflow(d: NightDeps): OmegaWorkflow {
   });
   const checks = stepTool("local_checks", async (a) => {
     const c = ctxOf(a);
-    const r = await localChecks(wtPath(d, c), c.baseSha, d.testCmd);
+    const r = await localChecks(wtPath(d, c), c.baseSha, d.testCmd, { cfg: d.cfg.checks });
     writeAtomic(join(runsDir(c.nightId), "checks", `${keyFor(c)}.json`), JSON.stringify(r, null, 2));
+    patchFinding(c.nightId, c.finding.findingId, ledgerFields(r));
     return { status: "ok", checks: r };
   });
   const verifier = stepTool("verifier", async (a) => {
     const c = ctxOf(a);
     const wt = wtPath(d, c);
-    const checks = (a.checks as ChecksResult | undefined) ?? { passed: false, skipped: null, tail: "", cmd: null, ran: false };
+    const checks = a.checks as ChecksResult | undefined;
     const lines = await changedLines(wt, c.baseSha);
     const diff = await git(wt, ["diff", `${c.baseSha}...HEAD`]);
     const claim = claimOf(String((a.fix as JsonObject | undefined)?.resultPath ?? ""), c);
-    const summary = checks.skipped ? `skipped: ${checks.skipped}` : checks.tail;
+    const summary = !checks ? "no checks result" : checks.skipped ? `skipped: ${checks.skipped}` : checks.tail;
+    const evidence = {
+      reruns: checks?.reruns?.ran ? { runs: checks.reruns.runs, failures: checks.reruns.failures, flaky: checks.reruns.flaky } : undefined,
+      mutation: checks?.mutation?.ran
+        ? { killed: checks.mutation.killed, survived: checks.mutation.survived, noCoverage: checks.mutation.noCoverage, timeout: checks.mutation.timeout, score: checks.mutation.score }
+        : undefined,
+    };
     let v;
     try {
-      v = await runVerifier({ finding: c.finding, diff, claim, checks: { testsPassed: checks.passed, testSummary: summary } }, d.opus);
+      v = await runVerifier({ finding: c.finding, diff, claim, checks: { testsPassed: checks?.passed ?? false, testSummary: summary, reruns: evidence.reruns, mutation: evidence.mutation } }, d.opus);
     } catch (err) {
       if (!isBudgetExceeded(err)) throw err;
       v = { verdict: "reject" as const, reasons: ["Omega budget exceeded before verification"], claimMismatches: [] };
