@@ -87,7 +87,7 @@ export interface ChecksOpts {
 
 const tail = (s: string, n = 2000): string => (s.length > n ? s.slice(-n) : s);
 const quote = (s: string): string => `'${s.replace(/'/g, "'\\''")}'`;
-export const isTestFile = (f: string): boolean => /\.(test\.[cm]?[jt]sx?|spec\.[\w.]+)$/.test(f);
+export const isTestFile = (f: string): boolean => /\.(test\.[cm]?[jt]sx?|spec\.[\w.]+)$/.test(f) || /(^|\/)(tests?|__tests__)\//.test(f);
 const isSource = (f: string): boolean => /\.[cm]?[jt]sx?$/.test(f) && !f.endsWith(".d.ts") && !isTestFile(f);
 
 const off = (reason: string) => ({ ran: false, skipped: true, reason });
@@ -158,9 +158,29 @@ export function survivorsOf(report: unknown): Survivor[] {
   return out.slice(0, MAX_SURVIVORS);
 }
 
+const arg = (s: string): string => (/^[\w.@%+=:,\/-]+$/.test(s) ? s : quote(s));
+
+// Splits files into per-sample commands (deduped) and the rest, using checks.sampleTestPattern/Command.
+function sampleCommands(cfg: ChecksConfig, files: string[]): { cmds: string[]; rest: string[] } {
+  const { sampleTestPattern: pat, sampleTestCommand: tpl } = cfg;
+  if (!pat || !tpl) return { cmds: [], rest: files };
+  const src = pat.split(/(\{suite\}|\{name\})/).map((p) => (p === "{suite}" ? "(?<suite>[^/]+)" : p === "{name}" ? "(?<name>[^/]+)" : p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("");
+  const re = new RegExp(`^${src}`);
+  const cmds = new Set<string>();
+  const rest: string[] = [];
+  for (const f of files) {
+    const g = re.exec(f)?.groups;
+    if (!g) rest.push(f);
+    else cmds.add(tpl.replaceAll("{suite}", arg(g.suite ?? "")).replaceAll("{name}", arg(g.name ?? "")));
+  }
+  return { cmds: [...cmds], rest };
+}
+
 async function runReruns(wt: string, cfg: ChecksConfig, files: string[], exec: CheckExec): Promise<RerunsPart> {
   if (!files.length) return noReruns("no new tests");
-  const cmd = `pnpm vitest run ${files.map(quote).join(" ")} --retry=0 --exclude '**/runtime-browser/**'`;
+  const { cmds, rest } = sampleCommands(cfg, files);
+  if (rest.length) cmds.unshift(`pnpm vitest run ${rest.map(quote).join(" ")} --retry=0 --exclude '**/runtime-browser/**'`);
+  const cmd = cmds.join(" && ");
   const deadline = Date.now() + cfg.rerunTimeoutS * 1000;
   let runs = 0;
   let failures = 0;

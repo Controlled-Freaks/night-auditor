@@ -5,6 +5,8 @@ export interface ChecksConfig {
   test: string;
   rerunCount: number;
   rerunTimeoutS: number;
+  sampleTestPattern?: string;
+  sampleTestCommand?: string;
   mutation: { enabled: boolean; timeoutS: number; command: string; requestTests?: boolean };
 }
 

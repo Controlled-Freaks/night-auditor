@@ -22,6 +22,8 @@
     "test": "pnpm vitest run --changed {baseSha} --exclude '**/runtime-browser/**'",
     "rerunCount": 50,
     "rerunTimeoutS": 900,
+    "sampleTestPattern": "packages/svelte/tests/{suite}/samples/{name}/",
+    "sampleTestCommand": "pnpm vitest run packages/svelte/tests/{suite}/test.ts -t {name}",
     "mutation": {
       "enabled": true,
       "timeoutS": 1200,

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ChecksConfig } from "../src/runtime/config.js";
-import { ensureInstalled, ledgerFields, localChecks, parseMutationReport, parseVitestSummary, survivorsOf, type CheckExec, type ExecResult } from "../src/tools/checks.js";
+import { ensureInstalled, isTestFile, ledgerFields, localChecks, parseMutationReport, parseVitestSummary, survivorsOf, type CheckExec, type ExecResult } from "../src/tools/checks.js";
 import type { ChangedLines } from "../src/tools/git.js";
 import { tmpDir } from "./helpers.js";
 
@@ -124,6 +124,63 @@ describe("localChecks tests and reruns", () => {
   it("does not call a first-run failure flaky", async () => {
     const r = await localChecks(wtDir(), "abc", undefined, { cfg, exec: fake([[/--retry=0/, fail()]]).exec, changed });
     expect(r.reruns).toMatchObject({ runs: 1, failures: 1, flaky: false });
+  });
+});
+
+describe("isTestFile", () => {
+  it("accepts test file names and tests, test or __tests__ directory segments", () => {
+    for (const f of ["src/a.test.ts", "packages/svelte/tests/runtime-runes/samples/x/main.svelte", "packages/svelte/tests/runtime-runes/samples/x/_config.js", "test/a.ts", "src/__tests__/a.ts", "tests/a.js"]) {
+      expect(isTestFile(f), f).toBe(true);
+    }
+  });
+
+  it("rejects source paths without such a segment", () => {
+    for (const f of ["src/a.js", "src/contests/a.js", "src/latest/a.js", "src/tests.js"]) expect(isTestFile(f), f).toBe(false);
+  });
+});
+
+describe("localChecks sample reruns", () => {
+  const s = "packages/svelte/tests/runtime-runes/samples/";
+  const sampled: ChangedLines = {
+    files: [
+      { file: `${s}x/main.svelte`, ranges: [{ start: 1, end: 1 }] },
+      { file: `${s}x/_config.js`, ranges: [{ start: 1, end: 1 }] },
+      { file: `${s}y/_config.js`, ranges: [{ start: 1, end: 1 }] },
+      { file: "src/a.test.js", ranges: [{ start: 1, end: 1 }] },
+    ],
+    totalChanged: 4,
+  };
+  const withSamples: ChecksConfig = {
+    ...cfg,
+    rerunCount: 1,
+    sampleTestPattern: "packages/svelte/tests/{suite}/samples/{name}/",
+    sampleTestCommand: "pnpm vitest run packages/svelte/tests/{suite}/test.ts -t {name}",
+  };
+
+  it("runs one command per sample and keeps other test files direct", async () => {
+    const f = fake([]);
+    await localChecks(wtDir(), "abc", undefined, { cfg: withSamples, exec: f.exec, changed: sampled });
+    const reruns = f.calls.filter((c) => c.includes("test.ts -t"));
+    expect(reruns).toEqual([
+      "pnpm vitest run 'src/a.test.js' --retry=0 --exclude '**/runtime-browser/**'" +
+        " && pnpm vitest run packages/svelte/tests/runtime-runes/test.ts -t x" +
+        " && pnpm vitest run packages/svelte/tests/runtime-runes/test.ts -t y",
+    ]);
+  });
+
+  it("uses only the sample command when every test is a sample", async () => {
+    const f = fake([]);
+    const only: ChangedLines = { files: sampled.files.slice(0, 2), totalChanged: 2 };
+    await localChecks(wtDir(), "abc", undefined, { cfg: withSamples, exec: f.exec, changed: only });
+    expect(f.calls.filter((c) => c.includes("test.ts -t"))).toEqual(["pnpm vitest run packages/svelte/tests/runtime-runes/test.ts -t x"]);
+  });
+
+  it("passes the sample files directly when the mapping is not configured", async () => {
+    const f = fake([]);
+    await localChecks(wtDir(), "abc", undefined, { cfg: { ...cfg, rerunCount: 1 }, exec: f.exec, changed: sampled });
+    const reruns = f.calls.filter((c) => c.includes("--retry=0"));
+    expect(reruns).toHaveLength(1);
+    expect(reruns[0]).toContain(`'${s}x/main.svelte' '${s}x/_config.js' '${s}y/_config.js' 'src/a.test.js'`);
   });
 });
 
