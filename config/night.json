@@ -1,0 +1,14 @@
+{
+  "forkRepo": "Controlled-Freaks/svelte",
+  "forkDir": ".work/svelte",
+  "wtRoot": ".work/wt",
+  "maxFindings": 3,
+  "tirionNightUsd": 6,
+  "omegaMaxRunUsd": 10,
+  "diffCap": 50,
+  "tirionTimeoutS": 1500,
+  "tirionMaxRequests": 80,
+  "circuitBreaker": 3,
+  "sonarProject": "Controlled-Freaks_svelte",
+  "heartbeatMs": 60000
+}

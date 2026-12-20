@@ -1,0 +1,164 @@
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { runNight } from "../src/runtime/runner.js";
+import { parseArgs } from "../src/main.js";
+import type { NightLedger } from "../src/tools/report.js";
+import { localChecks } from "../src/workflows/finding.js";
+import { DAY, NIGHT, gitEnv, makeDeps, makeWorld } from "./fixtures/night-fakes.mjs";
+import { tmpDir } from "./helpers.js";
+
+const input = { nightId: NIGHT, mode: "replay" as const, day: DAY, maxFindings: 2 };
+const saved: Record<string, string | undefined> = {};
+
+function setEnv(k: string, v: string): void {
+  if (!(k in saved)) saved[k] = process.env[k];
+  process.env[k] = v;
+}
+
+function setup(sleepMs = 20): string {
+  const dir = resolve(tmpDir());
+  Object.entries(gitEnv).forEach(([k, v]) => setEnv(k, v));
+  setEnv("FAKE_TIRION_STATE_DIR", join(dir, "fake-state"));
+  setEnv("FAKE_TIRION_SLEEP_MS", String(sleepMs));
+  delete process.env.FAKE_TIRION_FILE;
+  return dir;
+}
+
+afterAll(() => {
+  for (const [k, v] of Object.entries(saved)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+});
+
+const lines = (p: string): any[] =>
+  existsSync(p) ? readFileSync(p, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+const effects = (dir: string): any[] => lines(join(dir, "runs", NIGHT, "effects.jsonl"));
+const ledger = (dir: string): NightLedger => JSON.parse(readFileSync(join(dir, "runs", NIGHT, "ledger.json"), "utf8"));
+
+function didCounts(dir: string): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const e of effects(dir)) if (e.action === "did") m.set(`${e.K}|${e.effect}`, (m.get(`${e.K}|${e.effect}`) ?? 0) + 1);
+  return m;
+}
+
+describe("night workflow end to end", () => {
+  it("runs a full night with fakes: ledger, effects, report", async () => {
+    const dir = setup();
+    const deps = makeDeps(dir, { world: makeWorld(dir) });
+    const r = await runNight(input, deps, join(dir, "omega.sqlite"));
+    expect(r.status).toBe("succeeded");
+    const l = ledger(dir);
+    expect(l.findings).toHaveLength(2);
+    expect(l.findings.map((f) => f.status)).toEqual(["merged", "merged"]);
+    expect(l.endedAt).toBeDefined();
+    const counts = didCounts(dir);
+    for (const n of counts.values()) expect(n).toBe(1);
+    for (const f of l.findings) {
+      for (const eff of ["worktree", "tirion", "commit", "push", "pr", "merge"]) expect(counts.get(`${f.K}|${eff}`)).toBe(1);
+    }
+    expect(readFileSync(join(dir, "reports", `${DAY}.html`), "utf8")).toContain("Night audit for 2026-01-05");
+    expect(lines(join(dir, "runs", NIGHT, "checkpoints.jsonl")).at(-1).phase).toBe("finished");
+    expect(JSON.parse(readFileSync(join(dir, "runs", NIGHT, "checkpoint.json"), "utf8")).checkpoint.phase).toBe("finished");
+    // a finished night is not run again
+    expect((await runNight(input, deps, join(dir, "omega.sqlite"))).resumed).toBe(false);
+  }, 120_000);
+
+  it("refixes once when the gate is red, then merges", async () => {
+    const dir = setup();
+    const deps = makeDeps(dir, { world: makeWorld(dir), redFirst: true });
+    expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
+    const l = ledger(dir);
+    expect(l.findings.map((f) => f.status)).toEqual(["merged", "merged"]);
+    expect(l.findings[0]!.gates.map((g) => g.status)).toEqual(["ERROR", "OK"]);
+    for (const n of didCounts(dir).values()) expect(n).toBe(1);
+  }, 120_000);
+
+  it("without a Sonar token runs nothing paid and says so", async () => {
+    const dir = setup();
+    const deps = makeDeps(dir, { world: makeWorld(dir), noSonar: true });
+    expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
+    const l = ledger(dir);
+    expect(l.selected).toEqual([]);
+    expect(l.skipped[0]!.reason).toContain("Sonar unavailable");
+    expect(effects(dir).some((e) => e.effect === "tirion")).toBe(false);
+    expect(readFileSync(join(dir, "reports", `${DAY}.html`), "utf8")).toContain("Sonar unavailable");
+  }, 120_000);
+
+  it("stops starting findings when the circuit breaker is open", async () => {
+    const dir = setup();
+    const deps = makeDeps(dir, { world: makeWorld(dir), circuitBreaker: 0 });
+    expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
+    const l = ledger(dir);
+    expect(l.findings.map((f) => f.status)).toEqual(["pending", "pending"]);
+    expect(l.findings[0]!.reason).toContain("circuit breaker");
+    expect(effects(dir).some((e) => e.effect === "tirion")).toBe(false);
+  }, 120_000);
+});
+
+describe("kill and resume", () => {
+  const dist = resolve("dist-test");
+  beforeAll(() => {
+    execFileSync("npx", ["tsc", "--outDir", dist], { stdio: "pipe" });
+  }, 120_000);
+
+  it("resumes after SIGKILL without repeating an effect", async () => {
+    const dir = setup(1500);
+    makeWorld(dir);
+    const child = resolve("test/fixtures/night-child.mjs");
+    const start = () => spawn("node", [child, dir, dist], { stdio: "pipe", env: process.env });
+    const first = start();
+    const exited = new Promise((r) => first.once("exit", r));
+    const t0 = Date.now();
+    while (!effects(dir).some((e) => e.effect === "worktree" && e.action === "did")) {
+      if (Date.now() - t0 > 60_000) throw new Error("child never reached the worktree step");
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    first.kill("SIGKILL");
+    await exited;
+    expect(JSON.parse(readFileSync(join(dir, "runs", NIGHT, "checkpoint.json"), "utf8")).checkpoint.phase).not.toBe("finished");
+
+    const second = start();
+    let err = "";
+    second.stderr!.on("data", (c) => (err += c));
+    const code = await new Promise((r) => second.once("exit", r));
+    expect(code, err).toBe(0);
+
+    const log = lines(join(dir, "runs", "night-shift.log"));
+    expect(log.some((l) => l.kind === "resume" && l.night === NIGHT)).toBe(true);
+    expect(log.filter((l) => l.kind === "night.end").at(-1).status).toBe("succeeded");
+    for (const n of didCounts(dir).values()) expect(n).toBe(1);
+    const l = ledger(dir);
+    expect(l.findings.map((f) => f.status)).toEqual(["merged", "merged"]);
+    expect(l.crashes).toHaveLength(1);
+    // the fake edit landed once per worktree
+    for (const f of l.findings) {
+      const wt = join(dir, "wt", f.K);
+      const file = readdirSync(join(wt, "src")).map((n) => readFileSync(join(wt, "src", n), "utf8")).join("");
+      expect(file.split("\n").filter((x) => x.includes(`fake fix ${f.K}`))).toHaveLength(1);
+    }
+    expect(existsSync(join(dir, "reports", `${DAY}.html`))).toBe(true);
+  }, 180_000);
+});
+
+describe("helpers", () => {
+  it("parses the CLI", () => {
+    const a = parseArgs(["--night", "n1", "--day", "2026-01-05", "--mode", "replay", "--fake-tirion", "--max-findings", "2", "--until", "2026-01-05T10:00:00Z"]);
+    expect(a).toMatchObject({ night: "n1", day: "2026-01-05", mode: "replay", fake: true, maxFindings: 2, until: Date.parse("2026-01-05T10:00:00Z") });
+    expect(() => parseArgs(["--mode", "x"])).toThrow();
+    expect(() => parseArgs(["--bogus"])).toThrow();
+    expect(() => parseArgs(["--until", "nope"])).toThrow();
+  });
+
+  it("local checks skip without a test command and record pass and fail", async () => {
+    const dir = resolve(tmpDir());
+    expect(await localChecks(dir, "abc")).toMatchObject({ ran: false, passed: true, skipped: "no test command" });
+    expect(await localChecks(dir, "abc", "echo ok")).toMatchObject({ ran: true, passed: true });
+    const bad = await localChecks(dir, "abc", "echo boom; exit 1");
+    expect(bad.passed).toBe(false);
+    expect(bad.tail).toContain("boom");
+    expect(await localChecks(dir, "abc", "nonexistent-cmd-xyz")).toMatchObject({ ran: false, skipped: "no test command" });
+  });
+});

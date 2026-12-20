@@ -7,3 +7,4 @@ coverage/
 runs/*
 !runs/.gitkeep
 reports/*.tmp
+dist-test/
