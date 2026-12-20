@@ -74,7 +74,7 @@ export async function intake(input: IntakeInput, deps: { exec?: Exec } = {}): Pr
     recordEffect({ K, effect, action: "did", ref: sha });
   }
 
-  const base = `audit-baseline/${day}`;
+  const base = `na-baseline/${day}`;
   const head = `upstream-day/${day}`;
   await ensureRemoteBranch(base, baselineSha, `push:${base}`);
   await ensureRemoteBranch(head, upstreamSha, `push:${head}`);

@@ -107,17 +107,17 @@ describe("intake", () => {
       headSha: w.shas.d3bot,
       commitsInDay: 4,
     });
-    expect(await remoteRef(w, "audit-baseline/2026-11-03")).toBe(w.shas.d2b);
+    expect(await remoteRef(w, "na-baseline/2026-11-03")).toBe(w.shas.d2b);
     expect(await remoteRef(w, "upstream-day/2026-11-03")).toBe(w.shas.d3bot);
     const creates = w.gh.filter((c) => c.args[1] === "create");
     expect(creates).toHaveLength(1);
-    expect(creates[0]!.args[creates[0]!.args.indexOf("--base") + 1]).toBe("audit-baseline/2026-11-03");
+    expect(creates[0]!.args[creates[0]!.args.indexOf("--base") + 1]).toBe("na-baseline/2026-11-03");
     expect(creates[0]!.args[creates[0]!.args.indexOf("--head") + 1]).toBe("upstream-day/2026-11-03");
     expect(creates[0]!.args).toContain("--repo");
     expect(creates[0]!.args[creates[0]!.args.indexOf("--repo") + 1]).toBe("Controlled-Freaks/svelte");
     expect(w.gh.filter((c) => c.args[1] === "list")[0]!.args).toContain("--repo");
     expect(effectRows("r-2026-11-03").map((e) => [e.effect, e.action])).toEqual([
-      ["push:audit-baseline/2026-11-03", "did"],
+      ["push:na-baseline/2026-11-03", "did"],
       ["push:upstream-day/2026-11-03", "did"],
       ["pr:baseline", "did"],
     ]);
@@ -126,7 +126,7 @@ describe("intake", () => {
   it("a second run for the same day is a no-op", async () => {
     const input = { forkDir: w.forkDir, day: "2026-11-03", mode: "live" as const };
     const first = await intake(input, { exec: w.exec });
-    const before = [await remoteRef(w, "audit-baseline/2026-11-03"), await remoteRef(w, "upstream-day/2026-11-03")];
+    const before = [await remoteRef(w, "na-baseline/2026-11-03"), await remoteRef(w, "upstream-day/2026-11-03")];
     const pushes: string[][] = [];
     const spy: Exec = async (cmd, args, opts) => {
       if (cmd === "git" && args[0] === "push") pushes.push(args);
@@ -135,7 +135,7 @@ describe("intake", () => {
     const second = await intake(input, { exec: spy });
     expect(second).toEqual(first);
     expect(pushes).toEqual([]);
-    expect([await remoteRef(w, "audit-baseline/2026-11-03"), await remoteRef(w, "upstream-day/2026-11-03")]).toEqual(before);
+    expect([await remoteRef(w, "na-baseline/2026-11-03"), await remoteRef(w, "upstream-day/2026-11-03")]).toEqual(before);
     expect(w.gh.filter((c) => c.args[1] === "create")).toHaveLength(1);
     const rows = effectRows("n-2026-11-03");
     expect(rows).toHaveLength(6);
@@ -149,9 +149,9 @@ describe("intake", () => {
     expect(r.baselineSha).toBe(w.shas.d3bot);
     expect(r.upstreamSha).toBe(w.shas.d4);
     expect(r.commitsInDay).toBe(1);
-    expect(await remoteRef(w, "audit-baseline/2026-11-04")).toBe(w.shas.d3bot);
-    expect(await remoteRef(w, "audit-baseline/2026-11-03")).toBe(w.shas.d2b);
-    expect(effectRows("r-2026-11-04")[0]).toMatchObject({ effect: "push:audit-baseline/2026-11-04", action: "did" });
+    expect(await remoteRef(w, "na-baseline/2026-11-04")).toBe(w.shas.d3bot);
+    expect(await remoteRef(w, "na-baseline/2026-11-03")).toBe(w.shas.d2b);
+    expect(effectRows("r-2026-11-04")[0]).toMatchObject({ effect: "push:na-baseline/2026-11-04", action: "did" });
   });
 
   it("replays an older day after a newer one", async () => {
@@ -159,20 +159,20 @@ describe("intake", () => {
     const r = await intake({ forkDir: w.forkDir, day: "2026-11-02", mode: "replay", nightId: "r-again" }, { exec: w.exec });
     expect(r.baselineSha).toBe(w.shas.d1);
     expect(r.upstreamSha).toBe(w.shas.d2b);
-    expect(await remoteRef(w, "audit-baseline/2026-11-02")).toBe(w.shas.d1);
-    expect(await remoteRef(w, "audit-baseline/2026-11-03")).toBe(w.shas.d2b);
-    expect(effectRows("r-again")[0]).toMatchObject({ effect: "push:audit-baseline/2026-11-02", action: "did" });
+    expect(await remoteRef(w, "na-baseline/2026-11-02")).toBe(w.shas.d1);
+    expect(await remoteRef(w, "na-baseline/2026-11-03")).toBe(w.shas.d2b);
+    expect(effectRows("r-again")[0]).toMatchObject({ effect: "push:na-baseline/2026-11-02", action: "did" });
   });
 
   it("refuses to rewrite a diverged day baseline", async () => {
     const other = join(resolve(w.scratch, ".."), "other");
     await run("git", ["init", "-b", "main", other]);
     const odd = await commit(other, "2026-10-01T00:00:00Z", "Eve", "eve@example.com", "unrelated");
-    await git(other, ["push", w.fork, "main:refs/heads/audit-baseline/2026-11-03"]);
+    await git(other, ["push", w.fork, "main:refs/heads/na-baseline/2026-11-03"]);
     await expect(
       intake({ forkDir: w.forkDir, day: "2026-11-03", mode: "replay" }, { exec: w.exec }),
-    ).rejects.toThrow(/audit-baseline\/2026-11-03/);
-    expect(await remoteRef(w, "audit-baseline/2026-11-03")).toBe(odd);
+    ).rejects.toThrow(/na-baseline\/2026-11-03/);
+    expect(await remoteRef(w, "na-baseline/2026-11-03")).toBe(odd);
     expect(w.gh).toEqual([]);
   });
 
