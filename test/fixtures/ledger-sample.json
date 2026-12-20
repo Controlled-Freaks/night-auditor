@@ -1,0 +1,56 @@
+{
+  "nightId": "n-2026-12-20",
+  "mode": "live",
+  "day": "2026-12-20",
+  "repo": "example/svelte-fork",
+  "startedAt": "2026-12-20T21:00:00.000Z",
+  "endedAt": "2026-12-21T05:30:00.000Z",
+  "bundlePr": { "url": "https://github.com/example/svelte-fork/pull/7", "number": 7 },
+  "bundleMergeSha": "abc1234def5678",
+  "baselinePr": { "url": "https://github.com/example/svelte-fork/pull/6" },
+  "cost": { "omegaUsd": 0.42, "tirionUsd": 3.1, "capUsd": 10 },
+  "selected": [
+    { "findingId": "f-merged0001", "issueKeys": ["K1"], "file": "src/a.ts", "lines": [10, 12], "rule": "js:S1481", "why": "unused variable", "fixHint": "remove it", "risk": "low" },
+    { "findingId": "f-refused001", "issueKeys": ["K2"], "file": "src/b.ts", "lines": [40, 40], "rule": "js:S3776", "why": "complexity", "fixHint": "split", "risk": "medium" },
+    { "findingId": "f-needs00001", "issueKeys": ["K3"], "file": "src/c.ts", "lines": [5, 9], "rule": "js:S2259", "why": "null deref", "fixHint": "guard", "risk": "high" }
+  ],
+  "skipped": [{ "issueKeys": ["K4"], "reason": "ranked below the maxFindings cap" }],
+  "auditorSource": "fallback",
+  "findings": [
+    {
+      "findingId": "f-merged0001",
+      "K": "n-2026-12-20--f-merged0001",
+      "status": "merged",
+      "prUrl": "https://github.com/example/svelte-fork/pull/8",
+      "diffUrl": "https://github.com/example/svelte-fork/pull/8/files",
+      "mergeSha": "1111111",
+      "diffStat": { "files": 1, "added": 2, "removed": 3 },
+      "verifier": { "verdict": "pass", "reasons": ["diff matches claim"], "claimMismatches": [] },
+      "gates": [
+        { "attempt": 1, "status": "ERROR", "analysisUrl": "https://sonar.example.com/dashboard?id=1" },
+        { "attempt": 2, "status": "OK", "analysisUrl": "https://sonar.example.com/dashboard?id=2" }
+      ],
+      "tests": { "passed": 12, "total": 12, "added": 2 },
+      "mutation": { "killed": 3, "total": 4 },
+      "reruns": { "green": 50, "total": 50 },
+      "costUsd": 1.2
+    },
+    {
+      "findingId": "f-refused001",
+      "K": "n-2026-12-20--f-refused001",
+      "status": "refused",
+      "verifier": { "verdict": "reject", "reasons": ["claim names src/z.ts but the diff does not touch it"], "claimMismatches": ["src/z.ts"] },
+      "gates": [{ "attempt": 1, "status": "OK" }],
+      "reason": "verifier rejected the fix"
+    },
+    {
+      "findingId": "f-needs00001",
+      "K": "n-2026-12-20--f-needs00001",
+      "status": "needs_you",
+      "prUrl": "javascript:alert(1)",
+      "gates": [{ "attempt": 1, "status": "ERROR" }, { "attempt": 2, "status": "ERROR" }],
+      "reason": "flaky test or real race? <script>alert(1)</script>"
+    }
+  ],
+  "crashes": [{ "at": "2026-12-21T03:12:00.000Z", "resumedAt": "2026-12-21T03:13:00.000Z", "step": "findings" }]
+}
