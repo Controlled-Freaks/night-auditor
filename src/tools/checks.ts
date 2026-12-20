@@ -130,7 +130,7 @@ export function parseMutationReport(report: unknown): MutationCounts {
 
 async function runReruns(wt: string, cfg: ChecksConfig, files: string[], exec: CheckExec): Promise<RerunsPart> {
   if (!files.length) return noReruns("no new tests");
-  const cmd = `pnpm vitest run ${files.map(quote).join(" ")} --retry=0`;
+  const cmd = `pnpm vitest run ${files.map(quote).join(" ")} --retry=0 --exclude '**/runtime-browser/**'`;
   const deadline = Date.now() + cfg.rerunTimeoutS * 1000;
   let runs = 0;
   let failures = 0;

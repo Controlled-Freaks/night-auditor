@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runNight } from "../src/runtime/runner.js";
@@ -87,6 +87,21 @@ describe("night workflow end to end", () => {
     expect(readFileSync(join(dir, "reports", `${DAY}.html`), "utf8")).toContain("Sonar unavailable");
   }, 120_000);
 
+  it("uses an injected findings file instead of Sonar and says so", async () => {
+    const dir = setup();
+    const file = join(dir, "findings.json");
+    const issue = (key: string, f: string) => ({ key, rule: "js:S1481", severity: "MAJOR", type: "CODE_SMELL", file: f, startLine: 2, endLine: 2, message: "unused variable" });
+    writeFileSync(file, JSON.stringify([issue("AX-1", "src/a.js"), issue("AX-2", "src/b.js")]));
+    const deps = makeDeps(dir, { world: makeWorld(dir), noSonar: true });
+    deps.findingsFile = file;
+    expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
+    const l = ledger(dir);
+    expect(l.findingsFrom).toBe(file);
+    expect(l.selected.length).toBeGreaterThan(0);
+    expect(l.findings.every((f) => f.status === "needs_you" && f.reason!.includes("gate unavailable"))).toBe(true);
+    expect(readFileSync(join(dir, "reports", `${DAY}.html`), "utf8")).toContain(`Findings injected from ${file}, not from Sonar`);
+  }, 120_000);
+
   it("stops starting findings when the circuit breaker is open", async () => {
     const dir = setup();
     const deps = makeDeps(dir, { world: makeWorld(dir), circuitBreaker: 0 });
@@ -160,8 +175,8 @@ describe("kill and resume", () => {
 
 describe("helpers", () => {
   it("parses the CLI", () => {
-    const a = parseArgs(["--night", "n1", "--day", "2026-01-05", "--mode", "replay", "--fake-tirion", "--max-findings", "2", "--until", "2026-01-05T10:00:00Z"]);
-    expect(a).toMatchObject({ night: "n1", day: "2026-01-05", mode: "replay", fake: true, maxFindings: 2, until: Date.parse("2026-01-05T10:00:00Z") });
+    const a = parseArgs(["--night", "n1", "--day", "2026-01-05", "--mode", "replay", "--fake-tirion", "--max-findings", "2", "--until", "2026-01-05T10:00:00Z", "--findings-file", "f.json"]);
+    expect(a).toMatchObject({ night: "n1", day: "2026-01-05", mode: "replay", fake: true, maxFindings: 2, until: Date.parse("2026-01-05T10:00:00Z"), findingsFile: "f.json" });
     expect(() => parseArgs(["--mode", "x"])).toThrow();
     expect(() => parseArgs(["--bogus"])).toThrow();
     expect(() => parseArgs(["--until", "nope"])).toThrow();

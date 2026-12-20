@@ -9,6 +9,7 @@ import { runsDir } from "../runtime/fsx.js";
 import { log } from "../runtime/log.js";
 import { ensureBaseBranch } from "../tools/github.js";
 import { intake, type Exec as IntakeExec, type IntakeResult } from "../tools/intake.js";
+import type { SonarIssue as SonarApiIssue } from "../tools/sonar.js";
 import { loadLedger, summaryLine, writeReport, type NightLedger, type Prose } from "../tools/report.js";
 import { mkTool, type FindingInput, type NightDeps, type NightInput } from "./deps.js";
 import { buildFindingWorkflow } from "./finding.js";
@@ -17,6 +18,18 @@ import { patchLedger, saveLedger } from "./ledger.js";
 const NO_SONAR = "Sonar unavailable (SONAR_TOKEN is not set); nothing paid was run";
 const ctxOf = (a: JsonObject): NightInput => a.ctx as unknown as NightInput;
 const intakeOf = (a: JsonObject): IntakeResult => a.intake as unknown as IntakeResult;
+
+// A JSON array of normalized Sonar issues, as listNewIssues returns them.
+function readFindings(path: string): SonarApiIssue[] {
+  const raw: unknown = JSON.parse(readFileSync(path, "utf8"));
+  if (!Array.isArray(raw)) throw new Error(`findings file ${path} must be a JSON array`);
+  for (const x of raw as Partial<SonarApiIssue>[]) {
+    if (!x || typeof x.key !== "string" || typeof x.rule !== "string" || typeof x.file !== "string" || typeof x.message !== "string") {
+      throw new Error(`findings file ${path} has an issue without key, rule, file or message`);
+    }
+  }
+  return raw as SonarApiIssue[];
+}
 
 async function gitOut(exec: IntakeExec | undefined, cwd: string, args: string[]): Promise<string> {
   if (exec) return (await exec("git", args, { cwd })).stdout;
@@ -37,6 +50,7 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
   const waitBaseline = mkTool(
     "wait_baseline",
     async (a) => {
+      if (d.findingsFile) return { status: "skipped", reason: "findings injected, baseline analysis not needed" };
       if (!d.sonar) return { status: "skipped", reason: NO_SONAR };
       const i = intakeOf(a);
       await d.sonar.waitForPrAnalysis({ project: d.cfg.sonarProject, pullRequest: String(i.baselinePr), headSha: i.headSha });
@@ -48,14 +62,16 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
   const fetchFindings = mkTool(
     "fetch_findings",
     async (a) => {
-      if (!d.sonar) return { sonar: false, reason: NO_SONAR, issues: [], coverageGaps: [], changedFiles: [] };
+      if (!d.findingsFile && !d.sonar) return { sonar: false, reason: NO_SONAR, issues: [], coverageGaps: [], changedFiles: [] };
       const i = intakeOf(a);
-      const found = await d.sonar.listNewIssues({ project: d.cfg.sonarProject, pullRequest: String(i.baselinePr), organization: process.env.SONAR_ORG });
+      const found = d.findingsFile ? readFindings(d.findingsFile) : await d.sonar!.listNewIssues({ project: d.cfg.sonarProject, pullRequest: String(i.baselinePr), organization: process.env.SONAR_ORG });
+      if (d.findingsFile) log("findings.injected", { count: found.length, path: d.findingsFile }, ctxOf(a).nightId);
       const issues: SonarIssue[] = found.map((x) => ({
         key: x.key, rule: x.rule, severity: x.severity as Severity, file: x.file, line: x.startLine, message: x.message,
       }));
       const names = await gitOut(d.exec, d.cfg.forkDir, ["diff", "--name-only", `${i.baselineSha}..${i.upstreamSha}`]);
-      return { sonar: true, issues: issues as unknown as JsonObject[], coverageGaps: [], changedFiles: names.split("\n").filter(Boolean) };
+      const out = { sonar: !d.findingsFile, issues: issues as unknown as JsonObject[], coverageGaps: [], changedFiles: names.split("\n").filter(Boolean) };
+      return d.findingsFile ? { ...out, findingsFrom: d.findingsFile } : out;
     },
     true,
   );
@@ -67,7 +83,7 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
     let r: AuditorResult;
     if (issues.length === 0) {
       // Backlog fallback: no issues in hand, so no model call and no cost.
-      const reason = f.sonar === false ? String(f.reason) : "Sonar reported no new issues";
+      const reason = f.sonar === false ? String(f.reason) : f.findingsFrom ? "injected findings file has no issues" : "Sonar reported no new issues";
       r = { output: { selected: [], skipped: [{ issueKeys: ["sonar"], reason }] }, source: "fallback", fallbackReason: reason };
     } else {
       const input = { issues, coverageGaps: [], changedFiles: f.changedFiles as string[], maxFindings: c.maxFindings ?? d.cfg.maxFindings };
@@ -80,6 +96,7 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
     const c = ctxOf(a);
     const i = intakeOf(a);
     const au = a.audit as unknown as Pick<NightLedger, "selected" | "skipped"> & { source: NightLedger["auditorSource"] };
+    const from = d.findingsFile ? { findingsFrom: d.findingsFile } : {};
     // A resume keeps the ledger as it is; only a first run writes it.
     const l: NightLedger = loadLedger(c.nightId) ?? {
       nightId: c.nightId,
@@ -92,6 +109,7 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
       selected: au.selected,
       skipped: au.skipped,
       auditorSource: au.source,
+      ...from,
       findings: au.selected.map((s) => ({ findingId: s.findingId, K: `${c.nightId}--${s.findingId}`, status: "pending", gates: [] })),
     };
     saveLedger(l);

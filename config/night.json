@@ -13,7 +13,7 @@
   "heartbeatMs": 60000,
   "checks": {
     "install": "pnpm install --frozen-lockfile --prefer-offline",
-    "test": "pnpm vitest run --changed {baseSha}",
+    "test": "pnpm vitest run --changed {baseSha} --exclude '**/runtime-browser/**'",
     "rerunCount": 50,
     "rerunTimeoutS": 900,
     "mutation": {

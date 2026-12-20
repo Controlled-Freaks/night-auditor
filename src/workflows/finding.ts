@@ -199,8 +199,9 @@ function finalizer(name: "refuse" | "needs_you", fallback: string) {
     const c = ctxOf(a);
     const f = loadLedger(c.nightId)?.findings.find((x) => x.findingId === c.finding.findingId);
     // A step that failed past its retries never wrote a reason; fill it in.
-    if (f?.status === "pending" || !f?.reason) patchFinding(c.nightId, c.finding.findingId, { status: name === "refuse" ? "refused" : "needs_you", reason: f?.reason ?? fallback });
-    return { status: name === "refuse" ? "refused" : "needs_you" };
+    const reason = f?.reason ?? fallback;
+    if (f?.status === "pending" || !f?.reason) patchFinding(c.nightId, c.finding.findingId, { status: name === "refuse" ? "refused" : "needs_you", reason });
+    return { status: name === "refuse" ? "refused" : "needs_you", reason };
   });
 }
 

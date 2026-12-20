@@ -20,6 +20,7 @@ export interface NightDeps {
   exec?: IntakeExec;
   gh?: GhExec;
   testCmd?: string;
+  findingsFile?: string;
   reportsDir?: string;
   notify?: (text: string) => Promise<void>;
 }

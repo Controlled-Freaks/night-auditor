@@ -21,6 +21,7 @@ export interface Args {
   fake: boolean;
   maxFindings?: number;
   until?: number;
+  findingsFile?: string;
 }
 
 export function parseArgs(argv: string[]): Args {
@@ -36,6 +37,7 @@ export function parseArgs(argv: string[]): Args {
       a.mode = m;
     } else if (k === "--fake-tirion") a.fake = true;
     else if (k === "--max-findings") a.maxFindings = Number(v());
+    else if (k === "--findings-file") a.findingsFile = v();
     else if (k === "--until") {
       a.until = Date.parse(v());
       if (Number.isNaN(a.until)) throw new Error("--until must be an ISO timestamp");
@@ -94,6 +96,7 @@ export async function main(argv: string[]): Promise<number> {
   await reapStale(pidDir);
 
   const deps = fakesDir ? await fakeDeps(fakesDir) : realDeps(args);
+  if (args.findingsFile) deps.findingsFile = resolve(args.findingsFile);
   const cfg = deps.cfg;
   const dbPath = fakesDir ? join(fakesDir, "omega.sqlite") : undefined;
 

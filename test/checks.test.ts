@@ -92,7 +92,7 @@ describe("localChecks tests and reruns", () => {
     expect(r.reruns).toMatchObject({ ran: true, runs: 5, failures: 0, flaky: false, files: ["src/a.test.js"] });
     const reruns = f.calls.filter((c) => c.includes("--retry=0"));
     expect(reruns).toHaveLength(5);
-    expect(reruns[0]).toBe("pnpm vitest run 'src/a.test.js' --retry=0");
+    expect(reruns[0]).toBe("pnpm vitest run 'src/a.test.js' --retry=0 --exclude '**/runtime-browser/**'");
   });
 
   it("stops at the first failure and flags a flaky test", async () => {

@@ -36,6 +36,7 @@ export interface NightLedger {
   selected: SelectedFinding[];
   skipped: SkippedItem[];
   auditorSource: "model" | "fallback";
+  findingsFrom?: string;
   findings: LedgerFinding[];
   crashes?: { at: string; resumedAt: string; step: string }[];
 }
@@ -194,6 +195,7 @@ function honest(l: NightLedger, extras: ReportExtras): string {
     `Pending: ${count(l, "pending")}`,
     `Skipped: ${l.skipped.length}`,
     `Auditor source: ${auditor}`,
+    ...(l.findingsFrom ? [`Findings injected from ${l.findingsFrom}, not from Sonar`] : []),
     `Cost per merged finding: ${merged > 0 ? usd(totalUsd(l) / merged) : "n/a (nothing merged)"}`,
   ];
   if (extras.effectsCount !== undefined) items.push(`Effects recorded: ${extras.effectsCount}`);
