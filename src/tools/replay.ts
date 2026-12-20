@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import type { SelectedFinding } from "../agents/auditor.js";
+import { bin, spawnEnv } from "../runtime/bins.js";
 
 // laterChanged only says a later upstream commit touched the same lines; it is weak evidence.
 export interface ReplayHit {
@@ -13,7 +14,7 @@ const TIMEOUT_MS = 30_000;
 
 function gitOut(cwd: string, args: string[]): Promise<string> {
   return new Promise((res, rej) =>
-    execFile("git", args, { cwd, timeout: TIMEOUT_MS, maxBuffer: 256 * 1024 * 1024 }, (e, out) => (e ? rej(e) : res(String(out)))),
+    execFile(bin("git"), args, { cwd, timeout: TIMEOUT_MS, maxBuffer: 256 * 1024 * 1024, env: spawnEnv() }, (e, out) => (e ? rej(e) : res(String(out)))),
   );
 }
 

@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { bin, spawnEnv } from "../runtime/bins.js";
 import { recordEffect } from "../runtime/effects.js";
 
 export type Exec = (
@@ -10,7 +11,7 @@ export type Exec = (
 
 const execFileP = promisify(execFile);
 const defaultExec: Exec = async (cmd, args, opts) => {
-  const r = await execFileP(cmd, args, { cwd: opts.cwd, maxBuffer: 64 * 1024 * 1024 });
+  const r = await execFileP(bin(cmd), args, { cwd: opts.cwd, maxBuffer: 64 * 1024 * 1024, env: spawnEnv() });
   return { stdout: String(r.stdout), stderr: String(r.stderr) };
 };
 
@@ -125,5 +126,5 @@ export async function listActiveDays(
     if (NOISE.test(name) || NOISE.test(email) || NOISE.test(subject.join("\t"))) continue;
     days.add(new Date(Number(ct) * 1000).toISOString().slice(0, 10));
   }
-  return [...days].sort();
+  return [...days].sort((a, b) => a.localeCompare(b));
 }

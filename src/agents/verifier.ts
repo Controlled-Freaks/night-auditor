@@ -79,12 +79,27 @@ function diffFiles(diff: string): string[] {
   return [...files];
 }
 
-const FILE_RE = /(?:[\w.-]+\/)*[\w.-]+\.(?:ts|tsx|js|jsx|mjs|cjs|json|md|svelte|css|html|ya?ml)\b/g;
+const FILE_EXTS = new Set(["ts", "tsx", "js", "jsx", "mjs", "cjs", "json", "md", "svelte", "css", "html", "yml", "yaml"]);
+
+// Words that look like a path with a known extension.
+function filesNamed(claim: string): string[] {
+  const out: string[] = [];
+  for (const word of claim.split(/[^\w./-]+/)) {
+    let end = word.length;
+    while (end > 0 && "./-".includes(word.charAt(end - 1))) end--;
+    let start = 0;
+    while (start < end && word.charAt(start) === "/") start++;
+    const file = word.slice(start, end);
+    const dot = file.lastIndexOf(".");
+    if (dot > 0 && FILE_EXTS.has(file.slice(dot + 1))) out.push(file);
+  }
+  return out;
+}
 
 // Files named in the claim that are absent from the diff file headers.
 export function claimMismatches(diff: string, claim: string): string[] {
   const inDiff = diffFiles(diff);
-  const named = [...new Set(claim.match(FILE_RE) ?? [])];
+  const named = [...new Set(filesNamed(claim))];
   return named
     .filter((f) => !inDiff.some((d) => d === f || d.endsWith(`/${f}`) || f.endsWith(`/${d}`)))
     .map((f) => `claim names ${f} but the diff does not touch it`);

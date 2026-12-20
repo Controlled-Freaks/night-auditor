@@ -3,12 +3,13 @@ import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
+import { bin, spawnEnv } from "../runtime/bins.js";
 import { recordEffect } from "../runtime/effects.js";
 
 const run = promisify(execFile);
 
 async function git(cwd: string, args: string[]): Promise<string> {
-  const { stdout } = await run("git", args, { cwd, maxBuffer: 64 * 1024 * 1024 });
+  const { stdout } = await run(bin("git"), args, { cwd, maxBuffer: 64 * 1024 * 1024, env: spawnEnv() });
   return stdout;
 }
 

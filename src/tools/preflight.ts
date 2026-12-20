@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { BIN_NAMES, bins as realBins, spawnEnv, bin, type Bins } from "../runtime/bins.js";
 
 export interface PreflightRow {
   name: string;
@@ -14,7 +15,7 @@ export type PreflightExec = (cmd: string, args: string[]) => Promise<{ code: num
 // Never rejects; a missing program comes back as a nonzero code.
 export const defaultPreflightExec: PreflightExec = (cmd, args) =>
   new Promise((res) => {
-    execFile(cmd, args, { timeout: 20_000 }, (err, stdout, stderr) => {
+    execFile(bin(cmd), args, { timeout: 20_000, env: spawnEnv() }, (err, stdout, stderr) => {
       const e = err as (Error & { code?: number | string }) | null;
       res({ code: !e ? 0 : typeof e.code === "number" ? e.code : 1, out: `${stdout}${stderr}` });
     });
@@ -26,6 +27,7 @@ export interface PreflightOpts {
   home?: string;
   platform?: string;
   nodeVersion?: string;
+  bins?: Bins;
 }
 
 const first = (s: string): string => s.trim().split("\n")[0]?.slice(0, 120) ?? "";
@@ -41,7 +43,8 @@ export async function preflight(o: PreflightOpts = {}): Promise<PreflightRow[]> 
   const env = o.env ?? process.env;
   const home = o.home ?? homedir();
   const node = o.nodeVersion ?? process.version;
-  const tirion = env.TIRION_BIN ?? (existsSync(join(home, ".local", "bin", "tirion")) ? join(home, ".local", "bin", "tirion") : "tirion");
+  const paths = o.bins ?? realBins();
+  const tirion = env.TIRION_BIN ?? (existsSync(join(home, ".local", "bin", "tirion")) ? join(home, ".local", "bin", "tirion") : (paths.tirion ?? "tirion"));
   const [pnpm, gh, jq, vortex] = await Promise.all([
     exec("pnpm", ["--version"]),
     exec("gh", ["auth", "status"]),
@@ -64,5 +67,6 @@ export async function preflight(o: PreflightOpts = {}): Promise<PreflightRow[]> 
     { name: "playwright headless shell", ok: shells.length > 0, detail: shells[0] ?? `none in ${dir}` },
     { name: "SONAR_TOKEN", ok: !!env.SONAR_TOKEN, detail: env.SONAR_TOKEN ? "set" : "not set" },
     { name: "tirion vortex status", ok: vortex.code === 0, detail: `exit ${vortex.code}` },
+    ...BIN_NAMES.map((n) => ({ name: `path: ${n}`, ok: !!paths[n], detail: paths[n] ?? "not found in the fixed directories" })),
   ];
 }

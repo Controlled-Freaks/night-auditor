@@ -165,7 +165,15 @@ describe("test-writing step", () => {
   it("asks Tirion for a test when mutants survive, commits it and records before and after", async () => {
     const dir = setup();
     const { deps, calls } = testStepDeps(dir);
+    const claims: string[] = [];
+    const generate = deps.opus.generate.bind(deps.opus);
+    deps.opus.generate = async (req) => {
+      claims.push((JSON.parse(String(req.messages.at(-1)?.content)) as { claim: string }).claim);
+      return generate(req);
+    };
     expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
+    expect(claims).toHaveLength(2);
+    for (const claim of claims) expect(claim).toMatch(/^Fix step \(Tirion\): .+\n\nTest step \(Tirion\): .+/);
     const l = ledger(dir);
     expect(l.findings.map((f) => f.status)).toEqual(["merged", "merged"]);
     for (const f of l.findings) {

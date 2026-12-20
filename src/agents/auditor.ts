@@ -171,7 +171,13 @@ export function textOf(content: string | ContentPart[]): string {
 
 // Models sometimes wrap JSON in a code fence.
 export function parseJson(text: string): unknown {
-  const t = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  let t = text.trim();
+  if (t.startsWith("```")) {
+    t = t.slice(3);
+    if (t.slice(0, 4).toLowerCase() === "json") t = t.slice(4);
+    t = t.trimStart();
+  }
+  if (t.endsWith("```")) t = t.slice(0, -3).trimEnd();
   return JSON.parse(t);
 }
 

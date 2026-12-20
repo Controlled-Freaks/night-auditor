@@ -103,6 +103,21 @@ describe("claimMismatches", () => {
     expect(claimMismatches(header + body(2), "touched a.ts")).toEqual([]);
     expect(claimMismatches(header + body(2), "no files here, version 1.2")).toEqual([]);
   });
+
+  it("finds files next to punctuation and ignores unknown extensions", () => {
+    expect(claimMismatches(header + body(2), "(see lib/x.json), then ./y.md. Also z.tsx; q.txt a.ts/")).toEqual([
+      "claim names lib/x.json but the diff does not touch it",
+      "claim names ./y.md but the diff does not touch it",
+      "claim names z.tsx but the diff does not touch it",
+    ]);
+  });
+
+  it("stays fast on a long adversarial claim", () => {
+    const n = 50_000;
+    const t0 = performance.now();
+    claimMismatches(header + body(2), "a.".repeat(n) + " " + "a/".repeat(n) + " " + "-".repeat(n) + " " + "a.b/".repeat(n / 2));
+    expect(performance.now() - t0).toBeLessThan(1000);
+  });
 });
 
 describe("runVerifier", () => {

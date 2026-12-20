@@ -6,6 +6,7 @@ import {
   rankIssues,
   runAuditor,
   type AuditorInput,
+  parseJson,
   type SonarIssue,
 } from "../src/agents/auditor.js";
 import { budgetFile, createBudget } from "../src/runtime/budget.js";
@@ -178,5 +179,22 @@ describe("runAuditor", () => {
     expect(res.source).toBe("fallback");
     expect(res.fallbackReason).toBe("budget exceeded");
     expect(raw.calls).toBe(0);
+  });
+});
+
+describe("parseJson", () => {
+  it("strips a code fence, with or without json, and plain text", () => {
+    expect(parseJson('```json\n{"a":1}\n```')).toEqual({ a: 1 });
+    expect(parseJson('```JSON {"a":2} ```')).toEqual({ a: 2 });
+    expect(parseJson('```\n[1]\n```')).toEqual([1]);
+    expect(parseJson('  {"a":3}  ')).toEqual({ a: 3 });
+  });
+
+  it("stays fast on long whitespace without a closing fence", () => {
+    const t0 = performance.now();
+    expect(() => parseJson("```json" + " ".repeat(50_000) + "x" + " ".repeat(50_000))).toThrow();
+    expect(() => parseJson("{" + " ".repeat(50_000) + "x" + " ".repeat(50_000))).toThrow();
+    expect(parseJson("```" + " ".repeat(50_000) + "1" + " ".repeat(50_000) + "```")).toBe(1);
+    expect(performance.now() - t0).toBeLessThan(1000);
   });
 });

@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LocalSandbox, SubagentSupervisor, createShellSubagentProfile } from "@future-agi/omega-core";
+import { bins, fixedPath } from "../runtime/bins.js";
 import { recordEffect } from "../runtime/effects.js";
 import { log } from "../runtime/log.js";
 import { reapOne } from "../runtime/reaper.js";
@@ -69,8 +70,8 @@ function childEnv(input: TirionRunInput): Record<string, string> {
   }
   env.TIRION_BIN = input.fake
     ? join(repoRoot, "scripts", "fake-tirion.mjs")
-    : (process.env.TIRION_BIN ?? join(homedir(), ".local", "bin", "tirion"));
-  return { ...env, ...input.extraEnv };
+    : (process.env.TIRION_BIN ?? bins().tirion ?? join(homedir(), ".local", "bin", "tirion"));
+  return { ...env, PATH: fixedPath(), ...input.extraEnv };
 }
 
 export async function runTirion(input: TirionRunInput): Promise<TirionRunResult> {

@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { bin, spawnEnv } from "../runtime/bins.js";
 import { recordEffect } from "../runtime/effects.js";
 
 const run = promisify(execFile);
@@ -7,7 +8,7 @@ const run = promisify(execFile);
 export type Exec = (file: string, args: string[]) => Promise<{ stdout: string }>;
 
 const defaultExec: Exec = async (file, args) => {
-  const { stdout } = await run(file, args, { maxBuffer: 64 * 1024 * 1024 });
+  const { stdout } = await run(bin(file), args, { maxBuffer: 64 * 1024 * 1024, env: spawnEnv() });
   return { stdout };
 };
 

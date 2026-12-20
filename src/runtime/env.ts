@@ -21,7 +21,10 @@ function parseValue(v: string): string {
     const end = v.indexOf(q, 1);
     if (end > 0) return v.slice(1, end);
   }
-  return v.replace(/(^|\s+)#.*$/, "").trim();
+  for (let i = 0; i < v.length; i++) {
+    if (v[i] === "#" && (i === 0 || v.charAt(i - 1).trim() === "")) return v.slice(0, i).trim();
+  }
+  return v.trim();
 }
 
 export function requireEnv(name: string): string {

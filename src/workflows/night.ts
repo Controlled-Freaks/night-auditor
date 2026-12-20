@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { defineWorkflow, inputStep, mapStep, outputStep, toolStep, type JsonObject, type OmegaWorkflow } from "@future-agi/omega-core";
 import { runAuditor, type AuditorResult, type Severity, type SonarIssue } from "../agents/auditor.js";
 import { runReporter } from "../agents/reporter.js";
+import { bin, spawnEnv } from "../runtime/bins.js";
 import { omegaSpendUsd } from "../runtime/budget.js";
 import { runsDir } from "../runtime/fsx.js";
 import { log } from "../runtime/log.js";
@@ -36,7 +37,9 @@ function readFindings(path: string): SonarApiIssue[] {
 
 async function gitOut(exec: IntakeExec | undefined, cwd: string, args: string[]): Promise<string> {
   if (exec) return (await exec("git", args, { cwd })).stdout;
-  return new Promise((res, rej) => execFile("git", args, { cwd }, (e, out) => (e ? rej(e) : res(String(out)))));
+  return new Promise((res, rej) =>
+    execFile(bin("git"), args, { cwd, env: spawnEnv() }, (e, out) => (e ? rej(e instanceof Error ? e : new Error(String(e))) : res(String(out)))),
+  );
 }
 
 export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {

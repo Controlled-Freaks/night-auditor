@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { defineWorkflow, inputStep, outputStep, toolStep, workflowEdge, type JsonObject, type OmegaWorkflow } from "@future-agi/omega-core";
 import { diffCapReasons, runVerifier, type DiffLines, type VerifierOutput } from "../agents/verifier.js";
+import { bin, spawnEnv } from "../runtime/bins.js";
 import { isBudgetExceeded, omegaSpendUsd } from "../runtime/budget.js";
 import { runsDir, writeAtomic } from "../runtime/fsx.js";
 import { log } from "../runtime/log.js";
@@ -29,7 +30,7 @@ const keyFor = (c: FindingInput): string => keyOf(c.nightId, c.finding.findingId
 const wtPath = (d: NightDeps, c: FindingInput): string => resolve(d.cfg.wtRoot, keyFor(c));
 
 async function git(cwd: string, args: string[]): Promise<string> {
-  return (await run("git", args, { cwd, maxBuffer: 64 * 1024 * 1024 })).stdout;
+  return (await run(bin("git"), args, { cwd, maxBuffer: 64 * 1024 * 1024, env: spawnEnv() })).stdout;
 }
 
 export { localChecks, type ChecksResult };
@@ -115,7 +116,7 @@ function testsTool(d: NightDeps) {
     const head = async (): Promise<string> => (await git(wt, ["rev-parse", "HEAD"])).trim();
     const skip = async (text?: string, costUsd = 0): Promise<Out> => {
       if (text) note(text);
-      return { status: "ok", checks: before, before: before.mutation, tested: false, costUsd, sha: await head() };
+      return { status: "ok", checks: before, before: before.mutation, tested: false, testResult: "", costUsd, sha: await head() };
     };
     const cfg = d.cfg.checks;
     const committed = (await git(wt, ["log", "--grep", `Night-Auditor-Key: ${Kt}`, "--fixed-strings", "--format=%H", "HEAD"])).trim() !== "";
@@ -169,7 +170,8 @@ function testsTool(d: NightDeps) {
       ...(b && f.mutation ? { mutation: { ...f.mutation, before: b, after: f.mutation } } : {}),
       testStep: "test step added a test",
     });
-    return { status: "ok", checks: after, before: before.mutation, tested: true, costUsd: cost, sha: await head() };
+    const testResult = join(runsDir(c.nightId), "tirion", `${K}.a2.result.json`);
+    return { status: "ok", checks: after, before: before.mutation, tested: true, testResult, costUsd: cost, sha: await head() };
   });
 }
 
@@ -179,14 +181,24 @@ function tirionOut(r: TirionRunResult): Out {
   return { status: r.status, reason: r.reason ?? r.classification, ...base };
 }
 
-function claimOf(resultPath: string, c: FindingInput): string {
+function finalText(resultPath: string | undefined): string | undefined {
+  if (!resultPath) return undefined;
   try {
-    const t = (JSON.parse(readFileSync(resultPath, "utf8")) as { final_text?: string }).final_text;
-    if (t) return t;
+    const t = (JSON.parse(readFileSync(resultPath, "utf8")) as { final_text?: unknown }).final_text;
+    return typeof t === "string" && t ? t : undefined;
   } catch {
-    // no result file: fall back to the finding text
+    return undefined;
   }
-  return `Fix ${c.finding.rule} in ${c.finding.file}`;
+}
+
+// Labelled final texts of each Tirion step; falls back to the finding text when none is readable.
+export function claimOf(c: FindingInput, paths: { fix?: string; test?: string; refix?: string }): string {
+  const steps = [["Fix step", paths.fix], ["Test step", paths.test], ["Refix step", paths.refix]] as const;
+  const parts = steps.flatMap(([label, path]) => {
+    const text = finalText(path);
+    return text ? [`${label} (Tirion): ${text}`] : [];
+  });
+  return parts.length ? parts.join("\n\n") : `Fix ${c.finding.rule} in ${c.finding.file}`;
 }
 
 async function numstat(wt: string, base: string): Promise<{ files: number; added: number; removed: number; sourceChanged: number; testChanged: number }> {
@@ -361,7 +373,7 @@ export function buildFindingWorkflow(d: NightDeps): OmegaWorkflow {
     const stat = await numstat(wt, c.baseSha);
     const diffLines: DiffLines = { source: stat.sourceChanged, test: stat.testChanged, diffCap: d.cfg.diffCap, testDiffCap: d.cfg.testDiffCap };
     const diff = await git(wt, ["diff", `${c.baseSha}...HEAD`]);
-    const claim = claimOf(String((a.fix as JsonObject | undefined)?.resultPath ?? ""), c);
+    const claim = claimOf(c, { fix: String((a.fix as JsonObject | undefined)?.resultPath ?? ""), test: a.tested === true ? String(a.testResult ?? "") : undefined });
     const summary = !checks ? "no checks result" : checks.skipped ? `skipped: ${checks.skipped}` : checks.tail;
     const evidence = {
       reruns: checks?.reruns?.ran ? { runs: checks.reruns.runs, failures: checks.reruns.failures, flaky: checks.reruns.flaky } : undefined,
@@ -414,6 +426,7 @@ export function buildFindingWorkflow(d: NightDeps): OmegaWorkflow {
         checks: "{{nodes.write_tests.content.checks}}",
         before: "{{nodes.write_tests.content.before}}",
         tested: "{{nodes.write_tests.content.tested}}",
+        testResult: "{{nodes.write_tests.content.testResult}}",
         fix: "{{nodes.fix.content}}",
       },
       ...toNeeds,

@@ -34,6 +34,17 @@ describe("env", () => {
     expect(process.env.NA_T_F).toBeUndefined();
   });
 
+  it("parses a long adversarial value quickly", () => {
+    const p = join(tmpDir(), ".env");
+    writeFileSync(p, `NA_T_A=${" ".repeat(50_000)}x${" ".repeat(50_000)}y\nNA_T_B=${"a #".repeat(20_000)}\nNA_T_C=${"#".repeat(50_000)}\n`);
+    const t0 = performance.now();
+    loadEnv(p);
+    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(process.env.NA_T_A).toBe(`x${" ".repeat(50_000)}y`);
+    expect(process.env.NA_T_B).toBe("a");
+    expect(process.env.NA_T_C).toBeUndefined();
+  });
+
   it("loadEnv is a no-op without a file", () => {
     expect(() => loadEnv(join(tmpDir(), "nope.env"))).not.toThrow();
   });

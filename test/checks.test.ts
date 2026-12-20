@@ -285,6 +285,15 @@ describe("parseVitestSummary", () => {
     expect(parseVitestSummary("no summary here")).toBeNull();
   });
 
+  it("stays fast on long adversarial input", () => {
+    const n = 50_000;
+    const inputs = [" ".repeat(n) + "x", "\n".repeat(n) + "Tests", "Tests " + "1".repeat(n), "Tests " + "1 ".repeat(n / 2), "Tests  " + "(1".repeat(n / 2)];
+    const t0 = performance.now();
+    for (const s of inputs) parseVitestSummary(s);
+    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(parseVitestSummary("Tests " + "1".repeat(n))).toEqual({ passed: 0, failed: 0, skipped: 0, total: 0 });
+  });
+
   it("puts the counts on the tests part and in the ledger fields", async () => {
     const f = fake([[/--changed/, ok("      Tests  3 failed | 9256 passed | 4 skipped (9425)")]]);
     const r = await localChecks(wtDir(), "abc", undefined, { cfg, exec: f.exec, changed: noTests });

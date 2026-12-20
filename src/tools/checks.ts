@@ -3,11 +3,13 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSy
 import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import type { JsonObject } from "@future-agi/omega-core";
+import { bin, spawnEnv } from "../runtime/bins.js";
 import type { ChecksConfig } from "../runtime/config.js";
 import { changedLines, type ChangedLines } from "./git.js";
 import type { LedgerFinding } from "./report.js";
 
-const run = promisify(execFile);
+const execP = promisify(execFile);
+const run = (cmd: string, args: string[], o: { cwd: string }) => execP(bin(cmd), args, { ...o, env: spawnEnv() });
 const TEST_MS = 600_000;
 const INSTALL_MS = 900_000;
 const MARKER = ".na-installed";
@@ -24,7 +26,7 @@ export type CheckExec = (cmd: string, o: { cwd: string; timeoutMs: number }) => 
 // Runs a shell command; never rejects, tooling failures come back as a code.
 export const defaultExec: CheckExec = (cmd, o) =>
   new Promise((res) => {
-    execFile("sh", ["-c", cmd], { cwd: o.cwd, timeout: o.timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile(bin("sh"), ["-c", cmd], { cwd: o.cwd, timeout: o.timeoutMs, maxBuffer: 64 * 1024 * 1024, env: spawnEnv() }, (err, stdout, stderr) => {
       const e = err as (Error & { code?: number | string; killed?: boolean }) | null;
       res({ code: !e ? 0 : typeof e.code === "number" ? e.code : 1, out: `${stdout}${stderr}`, timedOut: !!e?.killed });
     });
@@ -289,10 +291,16 @@ const plain = (s: string): string => s.replace(/\x1b\[[0-9;]*m/g, "");
 
 // Reads vitest's "Tests  3 failed | 9256 passed | 166 skipped (9425)" line; null when absent.
 export function parseVitestSummary(out: string): TestCounts | null {
-  const lines = [...plain(out).matchAll(/^\s*Tests\s+(.+)$/gm)];
-  const text = lines.at(-1)?.[1];
+  const lines = plain(out).split("\n").map((l) => l.trim()).filter((l) => l.startsWith("Tests ") || l.startsWith("Tests\t"));
+  const text = lines.at(-1)?.slice(5).trim();
   if (!text) return null;
-  const n = (word: string): number => Number(new RegExp(`(\\d+) ${word}`).exec(text)?.[1] ?? 0);
+  const n = (word: string): number => {
+    for (const part of text.split("|")) {
+      const [num = "", w = ""] = part.trim().split(" ");
+      if (w === word && /^\d+$/.test(num)) return Number(num);
+    }
+    return 0;
+  };
   const passed = n("passed");
   const failed = n("failed");
   const skipped = n("skipped");
