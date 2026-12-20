@@ -1,12 +1,22 @@
 import type { AgentSpec, ModelProvider } from "@future-agi/omega-core";
+import { isTestFile } from "../tools/checks.js";
 import { parseJson, textOf, type SelectedFinding } from "./auditor.js";
 
 // No field for Tirion reasoning exists on purpose: the verifier only sees these.
+export interface DiffLines {
+  source: number;
+  test: number;
+  diffCap: number;
+  testDiffCap: number;
+}
+
 export interface VerifierInput {
   finding: SelectedFinding;
   diff: string;
   claim: string;
   checks: {
+    // Changed-line split and the caps it is judged against; counted from the diff when absent.
+    diffLines?: DiffLines;
     testsPassed: boolean;
     testSummary: string;
     reruns?: { runs: number; failures: number; flaky: boolean };
@@ -23,6 +33,7 @@ export interface VerifierOutput {
 }
 
 export const MAX_CHANGED_LINES = 50;
+export const MAX_TEST_CHANGED_LINES = 150;
 
 // Omega-compatible agent definition; read-only, no tools.
 export const verifierAgent: AgentSpec = {
@@ -37,13 +48,25 @@ export const verifierAgent: AgentSpec = {
   ].join("\n"),
 };
 
-export function changedLineCount(diff: string): number {
-  let n = 0;
+// Changed lines of a unified diff, split into non-test and test files.
+export function splitChangedLines(diff: string): { source: number; test: number } {
+  let source = 0, test = 0;
+  let inTest = false;
   for (const line of diff.split("\n")) {
+    const h = /^diff --git a\/\S+ b\/(\S+)/.exec(line);
+    if (h) inTest = isTestFile(h[1]!);
     if (line.startsWith("+++") || line.startsWith("---")) continue;
-    if (line.startsWith("+") || line.startsWith("-")) n++;
+    if (line.startsWith("+") || line.startsWith("-")) inTest ? test++ : source++;
   }
-  return n;
+  return { source, test };
+}
+
+// Reject reasons for each cap that was hit, with the count and the cap.
+export function diffCapReasons(d: DiffLines): string[] {
+  const out: string[] = [];
+  if (d.source > d.diffCap) out.push(`non-test diff over ${d.diffCap} changed lines (${d.source} changed)`);
+  if (d.test > d.testDiffCap) out.push(`test diff over ${d.testDiffCap} changed lines (${d.test} changed)`);
+  return out;
 }
 
 function diffFiles(diff: string): string[] {
@@ -77,7 +100,7 @@ function survivorNote({ mutation: m }: VerifierInput["checks"]): string | null {
 export function preCheck(input: VerifierInput): VerifierOutput | null {
   const reasons: string[] = [];
   if (input.diff.trim() === "") reasons.push("empty diff");
-  else if (changedLineCount(input.diff) > MAX_CHANGED_LINES) reasons.push(`diff over ${MAX_CHANGED_LINES} changed lines`);
+  else reasons.push(...diffCapReasons(input.checks.diffLines ?? { ...splitChangedLines(input.diff), diffCap: MAX_CHANGED_LINES, testDiffCap: MAX_TEST_CHANGED_LINES }));
   if (!input.checks.testsPassed) reasons.push("tests failed");
   const { reruns } = input.checks;
   if (reruns?.flaky) reasons.push(`flaky: ${reruns.failures} of ${reruns.runs} reruns failed`);

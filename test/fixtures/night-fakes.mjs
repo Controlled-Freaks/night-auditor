@@ -119,7 +119,7 @@ export function makeDeps(dir, o = {}) {
   return {
     cfg: {
       forkRepo: REPO, forkDir: fork, wtRoot: join(dir, "wt"), maxFindings: 2, tirionNightUsd: 6, omegaMaxRunUsd: 10,
-      diffCap: 50, tirionTimeoutS: 30, tirionMaxRequests: 5, circuitBreaker: o.circuitBreaker ?? 3, sonarProject: "Controlled-Freaks_svelte", heartbeatMs: 60000,
+      diffCap: 50, testDiffCap: 150, tirionTimeoutS: 30, tirionMaxRequests: 5, circuitBreaker: o.circuitBreaker ?? 3, sonarProject: "Controlled-Freaks_svelte", heartbeatMs: 60000,
     },
     fake: true,
     haiku: scriptedModel({ id: "na-haiku", turns: ["not json", "not json"] }),

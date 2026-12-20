@@ -49,7 +49,20 @@ describe("preCheck", () => {
     expect(preCheck(input({ diff: header + body(50) }))).toBeNull();
     const r = preCheck(input({ diff: header + body(51) }));
     expect(r?.verdict).toBe("reject");
-    expect(r?.reasons).toContain("diff over 50 changed lines");
+    expect(r?.reasons).toContain("non-test diff over 50 changed lines (51 changed)");
+  });
+
+  it("counts test files against the test cap only", () => {
+    const testHeader = "diff --git a/test/a.test.ts b/test/a.test.ts\n--- a/test/a.test.ts\n+++ b/test/a.test.ts\n@@ -1,3 +1,3 @@\n";
+    expect(preCheck(input({ diff: header + body(4) + "\n" + testHeader + body(150) }))).toBeNull();
+    const r = preCheck(input({ diff: header + body(4) + "\n" + testHeader + body(151) }));
+    expect(r?.reasons).toEqual(["test diff over 150 changed lines (151 changed)"]);
+  });
+
+  it("names both caps when both are hit and honours supplied caps", () => {
+    const diffLines = { source: 12, test: 30, diffCap: 10, testDiffCap: 20 };
+    const r = preCheck(input({ checks: { testsPassed: true, testSummary: "", diffLines } }));
+    expect(r?.reasons).toEqual(["non-test diff over 10 changed lines (12 changed)", "test diff over 20 changed lines (30 changed)"]);
   });
 
   it("rejects when tests failed", () => {

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { defineWorkflow, inputStep, outputStep, toolStep, workflowEdge, type JsonObject, type OmegaWorkflow } from "@future-agi/omega-core";
-import { runVerifier } from "../agents/verifier.js";
+import { diffCapReasons, runVerifier, type DiffLines, type VerifierOutput } from "../agents/verifier.js";
 import { isBudgetExceeded, omegaSpendUsd } from "../runtime/budget.js";
 import { runsDir, writeAtomic } from "../runtime/fsx.js";
 import { log } from "../runtime/log.js";
@@ -46,7 +46,7 @@ export function fixPrompt(c: FindingInput, d: NightDeps): string {
     `Fix ${f.rule} in file ${f.file} lines ${f.lines[0]}-${f.lines[1]}.`,
     f.why,
     `Hint: ${f.fixHint}`,
-    `Keep the diff under ${d.cfg.diffCap} changed lines. Change only that file and its tests. Do not commit.`,
+    `Keep the non-test diff under ${d.cfg.diffCap} changed lines and the test diff under ${d.cfg.testDiffCap ?? 150}. Change only that file and its tests. Do not commit.`,
     ...rulesOf(d.cfg.targetHints),
   ].join("\n");
 }
@@ -187,15 +187,18 @@ function claimOf(resultPath: string, c: FindingInput): string {
   return `Fix ${c.finding.rule} in ${c.finding.file}`;
 }
 
-async function numstat(wt: string, base: string): Promise<{ files: number; added: number; removed: number }> {
-  let files = 0, added = 0, removed = 0;
+async function numstat(wt: string, base: string): Promise<{ files: number; added: number; removed: number; sourceChanged: number; testChanged: number }> {
+  let files = 0, added = 0, removed = 0, sourceChanged = 0, testChanged = 0;
   for (const l of (await git(wt, ["diff", "--numstat", `${base}...HEAD`])).split("\n").filter(Boolean)) {
-    const [a = "0", r = "0"] = l.split("\t");
+    const [a = "0", r = "0", file = ""] = l.split("\t");
+    const n = (Number(a) || 0) + (Number(r) || 0);
     files++;
     added += Number(a) || 0;
     removed += Number(r) || 0;
+    if (isTestFile(file)) testChanged += n;
+    else sourceChanged += n;
   }
-  return { files, added, removed };
+  return { files, added, removed, sourceChanged, testChanged };
 }
 
 // Failures become needs_you; only a retryable Tirion error escapes so the step retry can run.
@@ -351,7 +354,8 @@ export function buildFindingWorkflow(d: NightDeps): OmegaWorkflow {
     const c = ctxOf(a);
     const wt = wtPath(d, c);
     const checks = a.checks as ChecksResult | undefined;
-    const lines = await changedLines(wt, c.baseSha);
+    const stat = await numstat(wt, c.baseSha);
+    const diffLines: DiffLines = { source: stat.sourceChanged, test: stat.testChanged, diffCap: d.cfg.diffCap, testDiffCap: d.cfg.testDiffCap };
     const diff = await git(wt, ["diff", `${c.baseSha}...HEAD`]);
     const claim = claimOf(String((a.fix as JsonObject | undefined)?.resultPath ?? ""), c);
     const summary = !checks ? "no checks result" : checks.skipped ? `skipped: ${checks.skipped}` : checks.tail;
@@ -360,15 +364,15 @@ export function buildFindingWorkflow(d: NightDeps): OmegaWorkflow {
       mutation: mutEvidence(checks?.mutation),
       mutationBefore: a.tested === true ? mutEvidence(a.before as MutationPart | undefined) : undefined,
     };
-    let v;
+    let v: VerifierOutput;
     try {
-      v = await runVerifier({ finding: c.finding, diff, claim, checks: { testsPassed: checks?.passed ?? false, testSummary: summary, reruns: evidence.reruns, mutation: evidence.mutation, mutationBefore: evidence.mutationBefore } }, d.opus);
+      v = await runVerifier({ finding: c.finding, diff, claim, checks: { diffLines, testsPassed: checks?.passed ?? false, testSummary: summary, reruns: evidence.reruns, mutation: evidence.mutation, mutationBefore: evidence.mutationBefore } }, d.opus);
     } catch (err) {
       if (!isBudgetExceeded(err)) throw err;
       v = { verdict: "reject" as const, reasons: ["Omega budget exceeded before verification"], claimMismatches: [] };
     }
-    if (lines.totalChanged > d.cfg.diffCap) v = { ...v, verdict: "reject" as const, reasons: [...v.reasons, `diff over ${d.cfg.diffCap} changed lines`] };
-    const stat = await numstat(wt, c.baseSha);
+    const capHits = diffCapReasons(diffLines).filter((r) => !v.reasons.includes(r));
+    if (capHits.length > 0) v = { ...v, verdict: "reject" as const, reasons: [...v.reasons, ...capHits] };
     log("verifier", { key: keyFor(c), verdict: v.verdict, stat: await diffStat(wt, c.baseSha) }, c.nightId);
     patchFinding(c.nightId, c.finding.findingId, { verifier: v, diffStat: stat });
     if (v.verdict === "pass") return { status: "ok", verdict: v.verdict };

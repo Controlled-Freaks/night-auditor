@@ -18,6 +18,7 @@ export interface NightConfig {
   tirionNightUsd: number;
   omegaMaxRunUsd: number;
   diffCap: number;
+  testDiffCap: number;
   tirionTimeoutS: number;
   tirionMaxRequests: number;
   circuitBreaker: number;

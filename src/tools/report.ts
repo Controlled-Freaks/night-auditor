@@ -11,7 +11,7 @@ export interface LedgerFinding {
   prUrl?: string;
   diffUrl?: string;
   mergeSha?: string;
-  diffStat?: { files: number; added: number; removed: number };
+  diffStat?: { files: number; added: number; removed: number; sourceChanged?: number; testChanged?: number };
   verifier?: { verdict: string; reasons: string[]; claimMismatches: string[] };
   gates: { attempt: number; status: "OK" | "ERROR"; analysisUrl?: string }[];
   tests?: { passed: number; total: number; added: number };
