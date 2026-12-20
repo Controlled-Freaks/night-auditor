@@ -12,6 +12,7 @@ import { flushTraces, setupTraces } from "./runtime/traces.js";
 import { isFinished, runNight } from "./runtime/runner.js";
 import { doneDays, openWindow, saveWindow, windowTirionUsd, windowTotals } from "./runtime/window.js";
 import { listActiveDays } from "./tools/intake.js";
+import { freeGb, minFreeOf, round2 } from "./tools/disk.js";
 import { preflight } from "./tools/preflight.js";
 import { sonarClient } from "./tools/sonar.js";
 import { sumNightTirionCost } from "./tools/tirion.js";
@@ -121,6 +122,7 @@ export async function runWindow(args: Args, deps: NightDeps, seams: WindowSeams 
   log("window.start", { windowId: win.windowId, until: win.until, reused, doneDays: doneDays(win) });
   const firstMode = args.day ? args.mode : "live";
   let code = 0;
+  let reason: string | undefined;
   for (;;) {
     let entry = win.nights.find((n) => n.status !== "done");
     if (entry) {
@@ -131,6 +133,12 @@ export async function runWindow(args: Args, deps: NightDeps, seams: WindowSeams 
         break;
       }
       if (Date.now() >= until) break;
+      const free = await freeGb(cfg.wtRoot, deps.statfs);
+      if (free < minFreeOf(cfg)) {
+        log("disk.low", { freeGb: round2(free) });
+        reason = "disk low";
+        break;
+      }
       const seen = win.nights.map((n) => n.day);
       const days = (await listDays(cfg.forkDir)).filter((d) => !seen.includes(d)).reverse();
       const day = win.nights.length === 0 && args.day ? args.day : days[0];
@@ -153,7 +161,7 @@ export async function runWindow(args: Args, deps: NightDeps, seams: WindowSeams 
     }
   }
   seams.setNight?.("");
-  if (code === 0) log("window.end", { windowId: win.windowId, ...windowTotals(win) });
+  if (code === 0) log("window.end", { windowId: win.windowId, ...windowTotals(win), ...(reason ? { reason } : {}) });
   return code;
 }
 
@@ -168,7 +176,7 @@ export async function main(argv: string[]): Promise<number> {
   await reapStale(pidDir);
 
   const deps = fakesDir ? await fakeDeps(fakesDir) : realDeps(args);
-  deps.preflight = await preflight();
+  deps.preflight = await preflight({ statfs: deps.statfs, diskPath: deps.cfg.wtRoot, minFreeGb: minFreeOf(deps.cfg) });
   log("preflight", { rows: deps.preflight });
   if (args.findingsFile) deps.findingsFile = resolve(args.findingsFile);
   const cfg = deps.cfg;

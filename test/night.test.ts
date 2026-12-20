@@ -39,6 +39,10 @@ const lines = (p: string): any[] =>
 const effects = (dir: string): any[] => lines(join(dir, "runs", NIGHT, "effects.jsonl"));
 const ledger = (dir: string): NightLedger => JSON.parse(readFileSync(join(dir, "runs", NIGHT, "ledger.json"), "utf8"));
 
+// Worktrees are removed after a finding, so read the pushed branch in the fork clone.
+const gitFork = (dir: string, ...args: string[]): string => execFileSync("git", args, { cwd: join(dir, "svelte"), encoding: "utf8" });
+const branchOfFinding = (f: { K: string }): string => `na/${NIGHT}/${f.K.split("--")[1]}`;
+
 function didCounts(dir: string): Map<string, number> {
   const m = new Map<string, number>();
   for (const e of effects(dir)) if (e.action === "did") m.set(`${e.K}|${e.effect}`, (m.get(`${e.K}|${e.effect}`) ?? 0) + 1);
@@ -58,7 +62,7 @@ describe("night workflow end to end", () => {
     const counts = didCounts(dir);
     for (const n of counts.values()) expect(n).toBe(1);
     for (const f of l.findings) {
-      for (const eff of ["worktree", "tirion", "commit", "push", "pr", "merge"]) expect(counts.get(`${f.K}|${eff}`)).toBe(1);
+      for (const eff of ["worktree", "tirion", "commit", "push", "pr", "merge", "worktree-cleanup"]) expect(counts.get(`${f.K}|${eff}`)).toBe(1);
     }
     expect(readFileSync(join(dir, "reports", `${DAY}.html`), "utf8")).toContain("Night audit for 2026-01-05");
     expect(lines(join(dir, "runs", NIGHT, "checkpoints.jsonl")).at(-1).phase).toBe("finished");
@@ -113,6 +117,18 @@ describe("night workflow end to end", () => {
     expect(effects(dir).some((e) => e.effect === "tirion")).toBe(false);
   }, 120_000);
 
+  it("does not start findings below minFreeGb and still writes the report", async () => {
+    const dir = setup();
+    const deps = makeDeps(dir, { world: makeWorld(dir), statfs: async () => ({ bavail: 2 * 1024, bsize: 1024 ** 2 }) });
+    expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
+    const l = ledger(dir);
+    expect(l.findings.map((f) => f.status)).toEqual(["pending", "pending"]);
+    expect(l.findings[0]!.reason).toBe("disk low");
+    expect(lines(join(dir, "runs", NIGHT, "night.log")).some((e) => e.kind === "disk.low" && e.freeGb === 2)).toBe(true);
+    expect(effects(dir).some((e) => e.effect === "tirion")).toBe(false);
+    expect(existsSync(join(dir, "reports", `${DAY}.html`))).toBe(true);
+  }, 120_000);
+
   it("stops starting findings when the window cap is reached", async () => {
     const dir = setup();
     const deps = makeDeps(dir, { world: makeWorld(dir) });
@@ -156,7 +172,7 @@ describe("dependency install in the worktree step", () => {
     deps.cfg.checks!.install = "fake-install";
     expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
     expect(calls.filter((c) => c === "fake-install")).toHaveLength(2);
-    for (const f of ledger(dir).findings) expect(existsSync(join(dir, "wt", f.K, ".na-installed"))).toBe(true);
+    for (const f of ledger(dir).findings) expect(existsSync(join(dir, "wt", f.K))).toBe(false);
   }, 120_000);
 
   it("sends the finding to needs_you before fix when the install fails", async () => {
@@ -190,9 +206,9 @@ describe("test-writing step", () => {
     for (const f of l.findings) {
       expect(f.mutation).toEqual({ killed: 2, total: 2, before: { killed: 1, total: 2 }, after: { killed: 2, total: 2 } });
       expect(f.testStep).toBe("test step added a test");
-      const wt = join(dir, "wt", f.K);
-      expect(readFileSync(join(wt, "src", "fake-kill.test.js"), "utf8")).toContain(`fake test ${f.K}`);
-      const msgs = execFileSync("git", ["log", "--format=%B"], { cwd: wt }).toString();
+      const br = branchOfFinding(f);
+      expect(gitFork(dir, "show", `${br}:src/fake-kill.test.js`)).toContain(`fake test ${f.K}`);
+      const msgs = gitFork(dir, "log", "--format=%B", br);
       expect(msgs).toContain(`Night-Auditor-Key: ${f.K}.t`);
       expect(effects(dir).filter((e) => e.K === `${f.K}.t` && e.action === "did").map((e) => e.effect).sort()).toEqual(["commit", "push"]);
       // the new test file is also rerun
@@ -211,9 +227,7 @@ describe("test-writing step", () => {
     for (const f of l.findings) {
       expect(f.testStep).toBe("test step changed source, discarded");
       expect(f.mutation).toEqual({ killed: 1, total: 2 });
-      const wt = join(dir, "wt", f.K);
-      expect(readFileSync(join(wt, "src", "a.js"), "utf8")).not.toContain("fake test");
-      expect(execFileSync("git", ["status", "--porcelain"], { cwd: wt }).toString().trim()).toBe("");
+      expect(gitFork(dir, "show", `${branchOfFinding(f)}:src/a.js`)).not.toContain("fake test");
       expect(effects(dir).some((e) => e.K === `${f.K}.t`)).toBe(false);
     }
     expect(calls.filter((c) => c.startsWith("stryker"))).toHaveLength(2);
@@ -307,8 +321,9 @@ describe("kill and resume", () => {
     expect(l.crashes).toHaveLength(1);
     // the fake edit landed once per worktree
     for (const f of l.findings) {
-      const wt = join(dir, "wt", f.K);
-      const file = readdirSync(join(wt, "src")).map((n) => readFileSync(join(wt, "src", n), "utf8")).join("");
+      const br = branchOfFinding(f);
+      const names = gitFork(dir, "ls-tree", "--name-only", br, "src/").split("\n").filter(Boolean);
+      const file = names.map((n) => gitFork(dir, "show", `${br}:${n}`)).join("");
       expect(file.split("\n").filter((x) => x.includes(`fake fix ${f.K}`))).toHaveLength(1);
     }
     expect(existsSync(join(dir, "reports", `${DAY}.html`))).toBe(true);

@@ -7,6 +7,7 @@ import type { Exec as GhExec } from "../tools/github.js";
 import type { Exec as IntakeExec } from "../tools/intake.js";
 import type { CheckExec } from "../tools/checks.js";
 import { keyOf } from "../tools/git.js";
+import type { StatFs } from "../tools/disk.js";
 import type { PreflightRow } from "../tools/preflight.js";
 import type { sonarClient } from "../tools/sonar.js";
 
@@ -29,6 +30,8 @@ export interface NightDeps {
   notify?: (text: string) => Promise<void>;
   // True once the window's Tirion spend has hit its cap.
   windowCapped?: () => boolean;
+  // Tests inject this; the real fs.statfs is the default.
+  statfs?: StatFs;
 }
 
 export interface NightInput {

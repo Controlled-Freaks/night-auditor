@@ -124,6 +124,7 @@ export function makeDeps(dir, o = {}) {
       diffCap: 50, testDiffCap: 150, tirionTimeoutS: 30, tirionMaxRequests: 5, circuitBreaker: o.circuitBreaker ?? 3, sonarProject: "Controlled-Freaks_svelte", heartbeatMs: 60000,
     },
     fake: true,
+    statfs: o.statfs ?? (async () => ({ bavail: 100 * 1024 ** 2, bsize: 1024 })),
     haiku: scriptedModel({ id: "na-haiku", turns: ["not json", "not json"] }),
     opus: scriptedModel({ id: "na-opus", turns: [PASS, PASS, PASS] }),
     sonar: o.noSonar ? undefined : fakeSonar(o.redFirst),

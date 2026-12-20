@@ -1,10 +1,12 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { realpathSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { bin, spawnEnv } from "../runtime/bins.js";
 import { recordEffect } from "../runtime/effects.js";
+import { runsDir } from "../runtime/fsx.js";
+import { log } from "../runtime/log.js";
 
 const run = promisify(execFile);
 
@@ -61,6 +63,34 @@ export async function ensureWorktree(o: WorktreeOpts): Promise<{ path: string; b
   else await git(o.repoDir, ["worktree", "add", "-b", branch, path, o.baselineSha]);
   recordEffect({ K, effect: "worktree", action: "did", ref: path });
   return { path, branch, action: "did" };
+}
+
+export type CleanupResult = "removed" | "gone" | "kept-unpushed";
+
+// Frees a finished finding's worktree if its work is pushed or never committed; branches stay.
+export async function cleanupWorktree(o: { repoDir: string; wt: string; nightId: string; findingId: string; baselineSha: string }): Promise<CleanupResult> {
+  const K = keyOf(o.nightId, o.findingId);
+  if (!existsSync(o.wt)) {
+    recordEffect({ K, effect: "worktree-cleanup", action: "skipped-existing", ref: o.wt });
+    return "gone";
+  }
+  const head = (await git(o.wt, ["rev-parse", "HEAD"])).trim();
+  if (head !== o.baselineSha) {
+    const remote = (await git(o.wt, ["ls-remote", "origin", `refs/heads/${branchOf(o.nightId, o.findingId)}`])).trim().split(/\s+/)[0];
+    if (remote !== head) {
+      log("worktree.kept", { key: K, reason: "branch not pushed" }, o.nightId);
+      return "kept-unpushed";
+    }
+  }
+  const mut = join(o.wt, "reports", "mutation", "mutation.json");
+  if (existsSync(mut)) {
+    mkdirSync(join(runsDir(o.nightId), "mutation"), { recursive: true });
+    copyFileSync(mut, join(runsDir(o.nightId), "mutation", `${K}.json`));
+  }
+  await git(o.repoDir, ["worktree", "remove", "--force", o.wt]);
+  await git(o.repoDir, ["worktree", "prune"]);
+  recordEffect({ K, effect: "worktree-cleanup", action: "did", ref: o.wt });
+  return "removed";
 }
 
 export async function commitIfChanged(o: { wt: string; K: string; message: string }): Promise<string | null> {

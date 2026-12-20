@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { runsDir } from "../src/runtime/fsx.js";
@@ -8,6 +8,7 @@ import {
   changedLines,
   commitIfChanged,
   diffStat,
+  cleanupWorktree,
   ensureWorktree,
   findingId,
   keyOf,
@@ -103,6 +104,32 @@ describe("git helpers", () => {
     for (const effect of ["worktree", "commit", "push"]) {
       expect(rows.filter((r) => r.K === s.K && r.effect === effect && r.action === "did")).toHaveLength(1);
     }
+  });
+
+  it("cleanup keeps an unpushed worktree, removes a pushed one, and skips a gone one", async () => {
+    const s = setup();
+    const wt = (await ensureWorktree({ repoDir: s.repo, wtRoot: s.wtRoot, nightId: s.nightId, findingId: s.fid, baselineSha: s.base })).path;
+    const o = { repoDir: s.repo, wt, nightId: s.nightId, findingId: s.fid, baselineSha: s.base };
+    writeFileSync(join(wt, "a.txt"), "changed\n");
+    await commitIfChanged({ wt, K: s.K, message: "fix it" });
+    expect(await cleanupWorktree(o)).toBe("kept-unpushed");
+    expect(existsSync(wt)).toBe(true);
+    await pushBranch({ wt, K: s.K, branch: s.branch });
+    mkdirSync(join(wt, "reports", "mutation"), { recursive: true });
+    writeFileSync(join(wt, "reports", "mutation", "mutation.json"), "{}");
+    expect(await cleanupWorktree(o)).toBe("removed");
+    expect(existsSync(wt)).toBe(false);
+    expect(readFileSync(join(runsDir(s.nightId), "mutation", `${s.K}.json`), "utf8")).toBe("{}");
+    expect(sh(s.repo, "rev-parse", "--verify", `refs/heads/${s.branch}`)).toBeTruthy();
+    expect(await cleanupWorktree(o)).toBe("gone");
+    expect(effectRows(s.nightId).filter((r) => r.effect === "worktree-cleanup").map((r) => r.action)).toEqual(["did", "skipped-existing"]);
+  });
+
+  it("cleanup removes a worktree that never committed", async () => {
+    const s = setup();
+    const wt = (await ensureWorktree({ repoDir: s.repo, wtRoot: s.wtRoot, nightId: s.nightId, findingId: s.fid, baselineSha: s.base })).path;
+    expect(await cleanupWorktree({ repoDir: s.repo, wt, nightId: s.nightId, findingId: s.fid, baselineSha: s.base })).toBe("removed");
+    expect(existsSync(wt)).toBe(false);
   });
 
   it("skips pure deletions in ranges but counts them in the total", async () => {

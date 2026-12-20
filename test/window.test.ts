@@ -10,7 +10,8 @@ import { tmpDir } from "./helpers.js";
 
 const UNTIL = Date.now() + 3_600_000;
 const args = (o: Partial<Args> = {}): Args => ({ mode: "live", fake: true, until: UNTIL, ...o });
-const deps = (cap = 6): NightDeps => ({ cfg: { forkDir: "x", maxFindings: 1, windowTirionUsd: cap } }) as unknown as NightDeps;
+const gb = (n: number) => async () => ({ bavail: n * 1024, bsize: 1024 ** 2 });
+const deps = (cap = 6, free = 100): NightDeps => ({ cfg: { forkDir: "x", wtRoot: ".", maxFindings: 1, windowTirionUsd: cap }, statfs: gb(free) }) as unknown as NightDeps;
 const DAYS = ["2026-01-01", "2026-01-02", "2026-01-03"];
 const listDays = async (): Promise<string[]> => DAYS;
 
@@ -109,6 +110,15 @@ describe("window", () => {
     expect(await runWindow(args(), deps(), { run, listDays })).toBe(0);
     const [end] = kinds("window.end");
     expect(end).toMatchObject({ nights: 3, merged: 3, refused: 1, needsYou: 1, tirionUsd: 3, omegaUsd: 0 });
+  });
+
+  it("ends the window with reason disk low before starting a night", async () => {
+    tmpDir();
+    const seen: NightInput[] = [];
+    expect(await runWindow(args(), deps(6, 1), { run: fakeRun(seen), listDays })).toBe(0);
+    expect(seen).toHaveLength(0);
+    expect(kinds("disk.low")[0].freeGb).toBe(1);
+    expect(kinds("window.end")[0].reason).toBe("disk low");
   });
 
   it("ends at once when no day is left or until has passed", async () => {

@@ -8,7 +8,8 @@ import { bin, spawnEnv } from "../runtime/bins.js";
 import { isBudgetExceeded, omegaSpendUsd } from "../runtime/budget.js";
 import { runsDir, writeAtomic } from "../runtime/fsx.js";
 import { log } from "../runtime/log.js";
-import { branchOf, changedLines, commitIfChanged, diffStat, ensureWorktree, keyOf, pushBranch } from "../tools/git.js";
+import { branchOf, changedLines, cleanupWorktree, commitIfChanged, diffStat, ensureWorktree, keyOf, pushBranch } from "../tools/git.js";
+import { freeGb, minFreeOf, round2 } from "../tools/disk.js";
 import { ensurePr, mergeIfGreen } from "../tools/github.js";
 import { ensureInstalled, isTestFile, ledgerFields, localChecks, type ChecksResult, type MutationPart, type Survivor } from "../tools/checks.js";
 import { loadLedger } from "../tools/report.js";
@@ -245,6 +246,12 @@ function guardTool(d: NightDeps) {
       patchFinding(c.nightId, c.finding.findingId, { reason });
       return { status: "skip", reason };
     };
+    const free = await freeGb(d.cfg.wtRoot, d.statfs);
+    if (free < minFreeOf(d.cfg)) {
+      log("disk.low", { freeGb: round2(free), key: keyFor(c) }, c.nightId);
+      patchFinding(c.nightId, c.finding.findingId, { reason: "disk low" });
+      return { status: "skip", reason: "disk low" };
+    }
     if (sumNightTirionCost(runsDir(), c.nightId) >= d.cfg.tirionNightUsd) return skip("Tirion night budget reached", "budget");
     if (d.windowCapped?.()) return skip("Tirion window budget reached", "budget");
     if (omegaSpendUsd() >= d.cfg.omegaMaxRunUsd) return skip("Omega budget exceeded", "budget");
@@ -329,6 +336,20 @@ function mergeTool(d: NightDeps, name: "merge" | "merge2") {
     await mergeIfGreen({ repo: d.cfg.forkRepo, K: keyFor(c), number: Number(a.pr), headSha: String(a.sha), exec: d.gh });
     patchFinding(c.nightId, c.finding.findingId, { status: "merged" });
     return { status: "ok" };
+  });
+}
+
+// Last step of a finding that got a worktree; never fails the finding.
+function cleanupTool(d: NightDeps) {
+  return mkTool("cleanup", async (a) => {
+    const c = ctxOf(a);
+    try {
+      const r = await cleanupWorktree({ repoDir: d.cfg.forkDir, wt: wtPath(d, c), nightId: c.nightId, findingId: c.finding.findingId, baselineSha: c.baseSha });
+      return { status: "ok", cleanup: r };
+    } catch (err) {
+      log("worktree.cleanup_failed", { key: keyFor(c), error: (err as Error).message }, c.nightId);
+      return { status: "ok", cleanup: "failed" };
+    }
   });
 }
 
@@ -445,6 +466,7 @@ export function buildFindingWorkflow(d: NightDeps): OmegaWorkflow {
     toolStep("merge2", mergeTool(d, "merge2"), { arguments: prArgs("commit_push2"), ...toNeeds }),
     toolStep("refuse", finalizer("refuse", "refused"), { arguments: ctx }),
     toolStep("needs_you", finalizer("needs_you", "a step failed after its retries"), { arguments: ctx }),
+    toolStep("cleanup", cleanupTool(d), { arguments: ctx }),
     outputStep("final"),
   ];
   const edges = [
@@ -458,13 +480,14 @@ export function buildFindingWorkflow(d: NightDeps): OmegaWorkflow {
     on("verifier", "ok", "open_pr"), on("verifier", "refused", "refuse"),
     on("open_pr", "ok", "gate"), on("open_pr", "needs_you", "needs_you"),
     on("gate", "ok", "merge"), on("gate", "red", "refix"), on("gate", "needs_you", "needs_you"),
-    on("merge", "ok", "final"), on("merge", "needs_you", "needs_you"),
+    on("merge", "ok", "cleanup"), on("merge", "needs_you", "needs_you"),
     on("refix", "ok", "commit_push2"), on("refix", "refused", "refuse"), on("refix", "needs_you", "needs_you"),
     on("commit_push2", "ok", "gate2"), on("commit_push2", "needs_you", "needs_you"),
     on("gate2", "ok", "merge2"), on("gate2", "needs_you", "needs_you"),
-    on("merge2", "ok", "final"), on("merge2", "needs_you", "needs_you"),
-    workflowEdge("refuse", "final"),
-    workflowEdge("needs_you", "final"),
+    on("merge2", "ok", "cleanup"), on("merge2", "needs_you", "needs_you"),
+    workflowEdge("refuse", "cleanup"),
+    workflowEdge("needs_you", "cleanup"),
+    workflowEdge("cleanup", "final"),
   ];
   return defineWorkflow({ id: "finding", name: "finding", steps, edges });
 }

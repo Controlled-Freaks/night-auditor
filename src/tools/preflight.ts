@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { DEFAULT_MIN_FREE_GB, freeGb, type StatFs } from "./disk.js";
 import { BIN_NAMES, bins as realBins, spawnEnv, bin, type Bins } from "../runtime/bins.js";
 
 export interface PreflightRow {
@@ -28,6 +29,9 @@ export interface PreflightOpts {
   platform?: string;
   nodeVersion?: string;
   bins?: Bins;
+  statfs?: StatFs;
+  diskPath?: string;
+  minFreeGb?: number;
 }
 
 const first = (s: string): string => s.trim().split("\n")[0]?.slice(0, 120) ?? "";
@@ -58,6 +62,13 @@ export async function preflight(o: PreflightOpts = {}): Promise<PreflightRow[]> 
   } catch {
     // directory missing
   }
+  let disk: PreflightRow;
+  try {
+    const gb = await freeGb(o.diskPath ?? ".", o.statfs);
+    disk = { name: "free disk GB", ok: gb >= (o.minFreeGb ?? DEFAULT_MIN_FREE_GB), detail: `${gb.toFixed(1)} (needs ${o.minFreeGb ?? DEFAULT_MIN_FREE_GB})` };
+  } catch {
+    disk = { name: "free disk GB", ok: false, detail: "unknown" };
+  }
   const [major = 0, minor = 0] = node.replace(/^v/, "").split(".").map(Number);
   return [
     { name: "node", ok: major > 22 || (major === 22 && minor >= 18), detail: `${node} (needs 22.18 or newer)` },
@@ -67,6 +78,7 @@ export async function preflight(o: PreflightOpts = {}): Promise<PreflightRow[]> 
     { name: "playwright headless shell", ok: shells.length > 0, detail: shells[0] ?? `none in ${dir}` },
     { name: "SONAR_TOKEN", ok: !!env.SONAR_TOKEN, detail: env.SONAR_TOKEN ? "set" : "not set" },
     { name: "tirion vortex status", ok: vortex.code === 0, detail: `exit ${vortex.code}` },
+    disk,
     ...BIN_NAMES.map((n) => ({ name: `path: ${n}`, ok: !!paths[n], detail: paths[n] ?? "not found in the fixed directories" })),
   ];
 }

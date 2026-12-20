@@ -11,6 +11,7 @@
   "tirionTimeoutS": 1500,
   "tirionMaxRequests": 80,
   "circuitBreaker": 3,
+  "minFreeGb": 5,
   "sonarProject": "Controlled-Freaks_svelte",
   "backlogExcludeRules": ["typescript:S2699", "css:S4670", "Web:InputWithoutLabelCheck"],
   "heartbeatMs": 60000,
