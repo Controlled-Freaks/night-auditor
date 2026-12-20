@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { AgentSpec, ContentPart, ModelProvider } from "@future-agi/omega-core";
 import { isBudgetExceeded } from "../runtime/budget.js";
+import { isDemoted, patternKey, type MemoryEntry } from "../tools/memory.js";
 
 export type Severity = "BLOCKER" | "CRITICAL" | "MAJOR" | "MINOR" | "INFO";
 export type Risk = "low" | "medium" | "high";
@@ -25,6 +26,8 @@ export interface AuditorInput {
   coverageGaps: CoverageGap[];
   changedFiles: string[];
   maxFindings: number;
+  // Past outcomes per rule+file, top 20 at most; never sent to Tirion.
+  memory?: MemoryEntry[];
 }
 
 export interface SelectedFinding {
@@ -63,6 +66,7 @@ export const auditorAgent: AgentSpec = {
     "You are the auditor. You get Sonar issues, coverage gaps, the changed files and a maximum N.",
     "Rank issues by severity x fix-confidence x blast radius and pick at most N.",
     "Only pick issues whose file is in changedFiles. Use findingId and issueKeys exactly as given in the input.",
+    "memory lists past outcomes per rule and file; avoid patterns refused 2 or more times.",
     'Reply with JSON only: {"selected":[{"findingId","issueKeys","file","lines":[start,end],"rule","why","fixHint","risk":"low|medium|high"}],"skipped":[{"issueKeys","reason"}]}.',
   ].join("\n"),
 };
@@ -91,13 +95,15 @@ function riskOf(severity: Severity): Risk {
 export function rankIssues(input: AuditorInput): AuditorOutput {
   const changed = new Set(input.changedFiles);
   const skipped: SkippedItem[] = [];
-  const candidates: { issue: SonarIssue; score: number }[] = [];
+  const demoted = new Set((input.memory ?? []).filter(isDemoted).map((m) => patternKey(m.rule, m.file)));
+  const candidates: { issue: SonarIssue; score: number; demoted: boolean }[] = [];
   for (const issue of input.issues) {
     if (!changed.has(issue.file)) skipped.push({ issueKeys: [issue.key], reason: "not in changed files" });
-    else candidates.push({ issue, score: SEVERITY_WEIGHT[issue.severity] * confidence(issue.effortMin) });
+    else candidates.push({ issue, score: SEVERITY_WEIGHT[issue.severity] * confidence(issue.effortMin), demoted: demoted.has(patternKey(issue.rule, issue.file)) });
   }
   candidates.sort(
     (a, b) =>
+      Number(a.demoted) - Number(b.demoted) ||
       b.score - a.score ||
       a.issue.file.localeCompare(b.issue.file) ||
       (a.issue.line ?? 0) - (b.issue.line ?? 0) ||
@@ -171,7 +177,7 @@ export function parseJson(text: string): unknown {
 
 function prompt(input: AuditorInput): string {
   const issues = input.issues.map((i) => ({ findingId: findingId(i), ...i }));
-  return JSON.stringify({ maxFindings: input.maxFindings, changedFiles: input.changedFiles, issues, coverageGaps: input.coverageGaps });
+  return JSON.stringify({ maxFindings: input.maxFindings, changedFiles: input.changedFiles, issues, coverageGaps: input.coverageGaps, memory: input.memory ?? [] });
 }
 
 export async function runAuditor(input: AuditorInput, provider: ModelProvider): Promise<AuditorResult> {

@@ -13,7 +13,10 @@ import type { SonarIssue as SonarApiIssue } from "../tools/sonar.js";
 import { loadLedger, summaryLine, writeReport, type NightLedger, type Prose } from "../tools/report.js";
 import { mkTool, type FindingInput, type NightDeps, type NightInput } from "./deps.js";
 import { buildFindingWorkflow } from "./finding.js";
-import { patchLedger, saveLedger } from "./ledger.js";
+import { patchFinding, patchLedger, saveLedger } from "./ledger.js";
+import { loadMemory, topPatterns, updateMemory } from "../tools/memory.js";
+import { replayScore } from "../tools/replay.js";
+import { nightEvents } from "../tools/timeline.js";
 
 const NO_SONAR = "Sonar unavailable (SONAR_TOKEN is not set); nothing paid was run";
 const ctxOf = (a: JsonObject): NightInput => a.ctx as unknown as NightInput;
@@ -86,7 +89,8 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
       const reason = f.sonar === false ? String(f.reason) : f.findingsFrom ? "injected findings file has no issues" : "Sonar reported no new issues";
       r = { output: { selected: [], skipped: [{ issueKeys: ["sonar"], reason }] }, source: "fallback", fallbackReason: reason };
     } else {
-      const input = { issues, coverageGaps: [], changedFiles: f.changedFiles as string[], maxFindings: c.maxFindings ?? d.cfg.maxFindings };
+      const memory = topPatterns(loadMemory());
+      const input = { issues, coverageGaps: [], changedFiles: f.changedFiles as string[], maxFindings: c.maxFindings ?? d.cfg.maxFindings, memory };
       r = await runAuditor(input, d.haiku);
     }
     return { selected: r.output.selected, skipped: r.output.skipped, source: r.source } as unknown as JsonObject;
@@ -104,6 +108,7 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
       day: c.day,
       repo: d.cfg.forkRepo,
       startedAt: new Date().toISOString(),
+      upstreamSha: i.upstreamSha,
       baselinePr: { url: `https://github.com/${d.cfg.forkRepo}/pull/${i.baselinePr}` },
       cost: { omegaUsd: 0, tirionUsd: 0, capUsd: d.cfg.tirionNightUsd + d.cfg.omegaMaxRunUsd },
       selected: au.selected,
@@ -130,11 +135,18 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
 
   const publish = mkTool("publish_report", async (a) => {
     const c = ctxOf(a);
-    const l = loadLedger(c.nightId)!;
+    let l = loadLedger(c.nightId)!;
+    if (l.mode === "replay" && l.upstreamSha && !l.findings.some((f) => f.replay)) {
+      const hits = await replayScore(d.cfg.forkDir, l.upstreamSha, l.selected);
+      for (const f of l.findings) if (hits[f.findingId]) patchFinding(c.nightId, f.findingId, { replay: hits[f.findingId] });
+      l = loadLedger(c.nightId)!;
+    }
+    const learned = updateMemory(l);
+    const events = nightEvents(join(runsDir(c.nightId), "night.log"), join(runsDir(), "night-shift.log"));
     const prose = (a.reporter as { prose?: Prose } | undefined)?.prose;
     const effects = join(runsDir(c.nightId), "effects.jsonl");
     const effectsCount = existsSync(effects) ? readFileSync(effects, "utf8").split("\n").filter(Boolean).length : 0;
-    const path = writeReport(l, d.reportsDir ?? "reports", { logPath: join(runsDir(c.nightId), "night.log"), effectsCount, now: new Date().toISOString(), prose });
+    const path = writeReport(l, d.reportsDir ?? "reports", { logPath: join(runsDir(c.nightId), "night.log"), effectsCount, now: new Date().toISOString(), prose, events, learned });
     const marker = join(runsDir(c.nightId), "sent.marker");
     if (d.notify && !existsSync(marker)) {
       // At most once: the marker lands before the send.

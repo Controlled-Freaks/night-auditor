@@ -298,7 +298,9 @@ function gateTool(d: NightDeps, name: "gate" | "gate2") {
       log("gate", { status: g.status, sha: headSha, key: keyFor(c) }, c.nightId);
       const f = loadLedger(c.nightId)?.findings.find((x) => x.findingId === c.finding.findingId);
       const gates = [...(f?.gates ?? []).filter((x) => x.attempt !== attempt), { attempt, status: green ? ("OK" as const) : ("ERROR" as const) }];
-      patchFinding(c.nightId, c.finding.findingId, { gates });
+      const nv = g.conditions.find((x) => x.metricKey === "new_violations")?.actualValue;
+      const sonar = { gate: g.status, ...(nv !== undefined && Number.isFinite(Number(nv)) ? { newViolations: Number(nv) } : {}) };
+      patchFinding(c.nightId, c.finding.findingId, { gates, sonar });
       const conditions = g.conditions as unknown as JsonObject[];
       if (green) return { status: "ok", gate: g.status, conditions };
       if (attempt === 2) return { status: "needs_you", gate: g.status, conditions, reason: "gate still red after one refix" };
