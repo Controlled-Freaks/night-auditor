@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { AgentSpec, ContentPart, ModelProvider } from "@future-agi/omega-core";
 import { isBudgetExceeded } from "../runtime/budget.js";
 import { isDemoted, patternKey, type MemoryEntry } from "../tools/memory.js";
+import type { IssueSource } from "../tools/sonar.js";
 
 export type Severity = "BLOCKER" | "CRITICAL" | "MAJOR" | "MINOR" | "INFO";
 export type Risk = "low" | "medium" | "high";
@@ -14,6 +15,7 @@ export interface SonarIssue {
   line?: number;
   message: string;
   effortMin?: number;
+  source?: IssueSource;
 }
 
 export interface CoverageGap {
@@ -39,6 +41,7 @@ export interface SelectedFinding {
   why: string;
   fixHint: string;
   risk: Risk;
+  source?: IssueSource;
 }
 
 export interface SkippedItem {
@@ -66,6 +69,7 @@ export const auditorAgent: AgentSpec = {
     "You are the auditor. You get Sonar issues, coverage gaps, the changed files and a maximum N.",
     "Rank issues by severity x fix-confidence x blast radius and pick at most N.",
     "Only pick issues whose file is in changedFiles. Use findingId and issueKeys exactly as given in the input.",
+    "Each issue has a source: prefer new-code over touched-file backlog over backlog at equal risk.",
     "memory lists past outcomes per rule and file; avoid patterns refused 2 or more times.",
     'Reply with JSON only: {"selected":[{"findingId","issueKeys","file","lines":[start,end],"rule","why","fixHint","risk":"low|medium|high"}],"skipped":[{"issueKeys","reason"}]}.',
   ].join("\n"),
@@ -78,6 +82,10 @@ export function findingId(issue: SonarIssue): string {
 }
 
 const SEVERITY_WEIGHT: Record<Severity, number> = { BLOCKER: 5, CRITICAL: 4, MAJOR: 3, MINOR: 2, INFO: 1 };
+
+// Lower is preferred; issues without a source rank with new code.
+const SOURCE_RANK: Record<string, number> = { "new-code": 0, injected: 0, "touched-file backlog": 1, backlog: 2 };
+const sourceRank = (i: SonarIssue): number => SOURCE_RANK[i.source ?? "new-code"] ?? 0;
 
 function confidence(effortMin: number | undefined): number {
   if (effortMin === undefined) return 0.5;
@@ -105,6 +113,7 @@ export function rankIssues(input: AuditorInput): AuditorOutput {
     (a, b) =>
       Number(a.demoted) - Number(b.demoted) ||
       b.score - a.score ||
+      sourceRank(a.issue) - sourceRank(b.issue) ||
       a.issue.file.localeCompare(b.issue.file) ||
       (a.issue.line ?? 0) - (b.issue.line ?? 0) ||
       a.issue.key.localeCompare(b.issue.key),
@@ -122,6 +131,7 @@ export function rankIssues(input: AuditorInput): AuditorOutput {
       why: `${issue.severity} ${issue.rule}: ${issue.message}`,
       fixHint: issue.message,
       risk: riskOf(issue.severity),
+      ...(issue.source ? { source: issue.source } : {}),
     });
   }
   for (const { issue } of candidates.slice(cap)) {
@@ -153,7 +163,9 @@ export function validateAuditorOutput(raw: unknown, input: AuditorInput): Audito
     if (!issueKeys.every((k) => keys.has(k))) throw new Error("unknown issue key");
     if (!changed.has(file)) throw new Error("file not in changedFiles");
     seen.add(id);
-    selected.push({ findingId: id, issueKeys, file, lines: [lines[0] as number, lines[1] as number], rule, why, fixHint, risk });
+    // The source comes from the input issue, never from the model.
+    const source = input.issues.find((i) => findingId(i) === id)?.source;
+    selected.push({ findingId: id, issueKeys, file, lines: [lines[0] as number, lines[1] as number], rule, why, fixHint, risk, ...(source ? { source } : {}) });
   }
   const skipped: SkippedItem[] = [];
   for (const s of raw.skipped as unknown[]) {

@@ -198,3 +198,31 @@ describe("parseJson", () => {
     expect(performance.now() - t0).toBeLessThan(1000);
   });
 });
+
+describe("source", () => {
+  it("prefers new-code over touched-file over backlog at equal risk, and carries source", () => {
+    const out = rankIssues(input([
+      issue({ key: "C", file: "src/a.ts", source: "backlog" }),
+      issue({ key: "B", file: "src/a.ts", source: "touched-file backlog" }),
+      issue({ key: "A", file: "src/b.ts", source: "new-code" }),
+    ]));
+    expect(out.selected.map((s) => [s.issueKeys[0], s.source])).toEqual([["A", "new-code"], ["B", "touched-file backlog"], ["C", "backlog"]]);
+  });
+
+  it("still ranks higher risk first and sends source to the model", async () => {
+    const out = rankIssues(input([issue({ key: "L", source: "new-code", severity: "MINOR" }), issue({ key: "H", source: "backlog", severity: "BLOCKER" })]));
+    expect(out.selected[0]!.issueKeys).toEqual(["H"]);
+    let sent = "";
+    const spy = { id: "na-haiku", generate: async (r: any) => { sent = r.messages[1].content; throw new Error("stop"); } };
+    await runAuditor(input([issue({ key: "L", source: "backlog" })]), spy as any);
+    expect(sent).toContain('"source":"backlog"');
+  });
+
+  it("takes the source of a model pick from the input issue", async () => {
+    const i = issue({ key: "X", source: "backlog" });
+    const pick = { findingId: findingId(i), issueKeys: ["X"], file: "src/a.ts", lines: [1, 1], rule: "js:S1", why: "w", fixHint: "h", risk: "low", source: "new-code" };
+    const r = await runAuditor(input([i]), model(JSON.stringify({ selected: [pick], skipped: [] })));
+    expect(r.source).toBe("model");
+    expect(r.output.selected[0]!.source).toBe("backlog");
+  });
+});

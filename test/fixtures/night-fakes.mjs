@@ -96,6 +96,8 @@ export function fakeSonar(redFirst = false) {
   const issue = (key, file) => ({ key, rule: "js:S1481", severity: "MAJOR", type: "CODE_SMELL", file, startLine: 2, endLine: 2, message: "unused variable" });
   return {
     listNewIssues: async () => [issue("AX-1", "src/a.js"), issue("AX-2", "src/b.js")],
+    listBranchIssues: async () => [],
+    newCodeMeasures: async () => ({ new_lines: 100 }),
     waitForPrAnalysis: async (a) => ({ status: "OK", analyzedSha: a.headSha }),
     prGate: async (a) => {
       const first = !seen.has(a.pullRequest);

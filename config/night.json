@@ -11,6 +11,7 @@
   "tirionMaxRequests": 80,
   "circuitBreaker": 3,
   "sonarProject": "Controlled-Freaks_svelte",
+  "backlogExcludeRules": ["typescript:S2699", "css:S4670", "Web:InputWithoutLabelCheck"],
   "heartbeatMs": 60000,
   "targetHints": [
     "Dependencies are already installed; never run pnpm install or anything that needs the network.",

@@ -1,5 +1,7 @@
 import { requireEnv } from "../runtime/env.js";
 
+export type IssueSource = "new-code" | "touched-file backlog" | "backlog" | "injected";
+
 export interface SonarIssue {
   key: string;
   rule: string;
@@ -9,6 +11,7 @@ export interface SonarIssue {
   startLine?: number;
   endLine?: number;
   message: string;
+  source?: IssueSource;
 }
 
 export interface GateCondition {
@@ -45,6 +48,35 @@ interface PrArgs {
 
 const PAGE_SIZE = 500;
 const MAX_PAGES = 20;
+const FILE_CHUNK = 50;
+
+interface BranchArgs {
+  project: string;
+  files?: string[];
+  severities?: string[];
+  types?: string[];
+  maxResults: number;
+  organization?: string;
+  source?: IssueSource;
+}
+
+function normalize(page: any, project: string): SonarIssue[] {
+  const paths = new Map<string, string>();
+  for (const c of page.components ?? []) if (c.path) paths.set(c.key, c.path);
+  return ((page.issues ?? []) as any[]).map((i) => {
+    const startLine: number | undefined = i.textRange?.startLine ?? i.line;
+    return {
+      key: i.key,
+      rule: i.rule,
+      severity: i.severity,
+      type: i.type,
+      file: paths.get(i.component) ?? String(i.component).replace(`${project}:`, ""),
+      startLine,
+      endLine: i.textRange?.endLine ?? startLine,
+      message: i.message,
+    };
+  });
+}
 const defaultSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 export function sonarClient(opts: SonarOpts = {}) {
@@ -85,23 +117,43 @@ export function sonarClient(opts: SonarOpts = {}) {
       };
       if (a.organization) params.organization = a.organization;
       const page = await get<any>("/api/issues/search", params);
-      const issues: any[] = page.issues ?? [];
-      const paths = new Map<string, string>();
-      for (const c of page.components ?? []) if (c.path) paths.set(c.key, c.path);
-      for (const i of issues) {
-        const startLine: number | undefined = i.textRange?.startLine ?? i.line;
-        out.push({
-          key: i.key,
-          rule: i.rule,
-          severity: i.severity,
-          type: i.type,
-          file: paths.get(i.component) ?? String(i.component).replace(`${a.project}:`, ""),
-          startLine,
-          endLine: i.textRange?.endLine ?? startLine,
-          message: i.message,
-        });
+      out.push(...normalize(page, a.project));
+      if ((page.issues ?? []).length === 0 || p * PAGE_SIZE >= (page.paging?.total ?? 0)) break;
+    }
+    return out;
+  }
+
+  // Open issues on the main branch; files go to the components param in chunks and are also checked client side.
+  async function listBranchIssues(a: BranchArgs): Promise<SonarIssue[]> {
+    const source = a.source ?? "backlog";
+    const wanted = a.files ? new Set(a.files) : undefined;
+    const chunks: (string[] | undefined)[] = [];
+    if (a.files) for (let i = 0; i < a.files.length; i += FILE_CHUNK) chunks.push(a.files.slice(i, i + FILE_CHUNK));
+    else chunks.push(undefined);
+    const seen = new Set<string>();
+    const out: SonarIssue[] = [];
+    for (const chunk of chunks) {
+      for (let p = 1; p <= MAX_PAGES && out.length < a.maxResults; p++) {
+        const params: Record<string, string> = {
+          componentKeys: a.project,
+          resolved: "false",
+          s: "SEVERITY",
+          asc: "false",
+          ps: String(PAGE_SIZE),
+          p: String(p),
+        };
+        if (chunk) params.components = chunk.map((f) => `${a.project}:${f}`).join(",");
+        if (a.severities?.length) params.severities = a.severities.join(",");
+        if (a.types?.length) params.types = a.types.join(",");
+        if (a.organization) params.organization = a.organization;
+        const page = await get<any>("/api/issues/search", params);
+        for (const i of normalize(page, a.project)) {
+          if (seen.has(i.key) || (wanted && !wanted.has(i.file))) continue;
+          seen.add(i.key);
+          if (out.length < a.maxResults) out.push({ ...i, source });
+        }
+        if ((page.issues ?? []).length === 0 || p * PAGE_SIZE >= (page.paging?.total ?? 0)) break;
       }
-      if (issues.length === 0 || p * PAGE_SIZE >= (page.paging?.total ?? 0)) break;
     }
     return out;
   }
@@ -169,7 +221,7 @@ export function sonarClient(opts: SonarOpts = {}) {
     return out;
   }
 
-  return { listNewIssues, prGate, prAnalysis, waitForPrAnalysis, newCodeMeasures };
+  return { listNewIssues, listBranchIssues, prGate, prAnalysis, waitForPrAnalysis, newCodeMeasures };
 }
 
 let defaultClient: ReturnType<typeof sonarClient> | undefined;
@@ -177,6 +229,7 @@ const dflt = () => (defaultClient ??= sonarClient());
 
 export const listNewIssues = (a: Parameters<ReturnType<typeof sonarClient>["listNewIssues"]>[0]) =>
   dflt().listNewIssues(a);
+export const listBranchIssues = (a: BranchArgs) => dflt().listBranchIssues(a);
 export const prGate = (a: Parameters<ReturnType<typeof sonarClient>["prGate"]>[0]) => dflt().prGate(a);
 export const prAnalysis = (a: Parameters<ReturnType<typeof sonarClient>["prAnalysis"]>[0]) =>
   dflt().prAnalysis(a);

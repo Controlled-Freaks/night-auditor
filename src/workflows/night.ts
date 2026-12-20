@@ -14,6 +14,7 @@ import type { SonarIssue as SonarApiIssue } from "../tools/sonar.js";
 import { loadLedger, summaryLine, writeReport, type NightLedger, type Prose } from "../tools/report.js";
 import { mkTool, type FindingInput, type NightDeps, type NightInput } from "./deps.js";
 import { buildFindingWorkflow } from "./finding.js";
+import { fetchTiered } from "./tiers.js";
 import { patchFinding, patchLedger, saveLedger } from "./ledger.js";
 import { loadMemory, topPatterns, updateMemory } from "../tools/memory.js";
 import { replayScore } from "../tools/replay.js";
@@ -70,13 +71,29 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
     async (a) => {
       if (!d.findingsFile && !d.sonar) return { sonar: false, reason: NO_SONAR, issues: [], coverageGaps: [], changedFiles: [] };
       const i = intakeOf(a);
-      const found = d.findingsFile ? readFindings(d.findingsFile) : await d.sonar!.listNewIssues({ project: d.cfg.sonarProject, pullRequest: String(i.baselinePr), organization: process.env.SONAR_ORG });
-      if (d.findingsFile) log("findings.injected", { count: found.length, path: d.findingsFile }, ctxOf(a).nightId);
+      const nightId = ctxOf(a).nightId;
+      const names = (await gitOut(d.exec, d.cfg.forkDir, ["diff", "--name-only", `${i.baselineSha}..${i.upstreamSha}`])).split("\n").filter(Boolean);
+      let found: SonarApiIssue[];
+      let changedFiles = names;
+      let feed: { tier: number; newIssues: number; newLines?: number } | undefined;
+      if (d.findingsFile) {
+        found = readFindings(d.findingsFile).map((x) => ({ ...x, source: "injected" as const }));
+        log("findings.injected", { count: found.length, path: d.findingsFile }, nightId);
+      } else {
+        const t = await fetchTiered({
+          sonar: d.sonar!, project: d.cfg.sonarProject, pullRequest: String(i.baselinePr), organization: process.env.SONAR_ORG,
+          changedFiles: names, memory: loadMemory(), excludeRules: d.cfg.backlogExcludeRules,
+        });
+        log("findings.tier", { tier: t.tier, count: t.issues.length }, nightId);
+        found = t.issues;
+        // Backlog issues sit outside the day's diff, so their files count as in scope.
+        if (t.tier >= 2) changedFiles = [...new Set(found.map((x) => x.file))];
+        feed = { tier: t.tier, newIssues: t.newIssues, ...(t.newLines === undefined ? {} : { newLines: t.newLines }) };
+      }
       const issues: SonarIssue[] = found.map((x) => ({
-        key: x.key, rule: x.rule, severity: x.severity as Severity, file: x.file, line: x.startLine, message: x.message,
+        key: x.key, rule: x.rule, severity: x.severity as Severity, file: x.file, line: x.startLine, message: x.message, source: x.source,
       }));
-      const names = await gitOut(d.exec, d.cfg.forkDir, ["diff", "--name-only", `${i.baselineSha}..${i.upstreamSha}`]);
-      const out = { sonar: !d.findingsFile, issues: issues as unknown as JsonObject[], coverageGaps: [], changedFiles: names.split("\n").filter(Boolean) };
+      const out = { sonar: !d.findingsFile, issues: issues as unknown as JsonObject[], coverageGaps: [], changedFiles, ...(feed ? { feed } : {}) };
       return d.findingsFile ? { ...out, findingsFrom: d.findingsFile } : out;
     },
     true,
@@ -89,7 +106,7 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
     let r: AuditorResult;
     if (issues.length === 0) {
       // Backlog fallback: no issues in hand, so no model call and no cost.
-      const reason = f.sonar === false ? String(f.reason) : f.findingsFrom ? "injected findings file has no issues" : "Sonar reported no new issues";
+      const reason = f.sonar === false ? String(f.reason) : f.findingsFrom ? "injected findings file has no issues" : "no open Sonar issues left in any tier";
       r = { output: { selected: [], skipped: [{ issueKeys: ["sonar"], reason }] }, source: "fallback", fallbackReason: reason };
     } else {
       const memory = topPatterns(loadMemory());
@@ -104,6 +121,7 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
     const i = intakeOf(a);
     const au = a.audit as unknown as Pick<NightLedger, "selected" | "skipped"> & { source: NightLedger["auditorSource"] };
     const from = d.findingsFile ? { findingsFrom: d.findingsFile } : {};
+    const feed = (a.found as { feed?: NightLedger["feed"] } | undefined)?.feed;
     // A resume keeps the ledger as it is; only a first run writes it.
     const l: NightLedger = loadLedger(c.nightId) ?? {
       nightId: c.nightId,
@@ -118,6 +136,7 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
       skipped: au.skipped,
       auditorSource: au.source,
       ...from,
+      ...(feed ? { feed } : {}),
       ...(d.preflight ? { preflight: d.preflight } : {}),
       findings: au.selected.map((s) => ({ findingId: s.findingId, K: `${c.nightId}--${s.findingId}`, status: "pending", gates: [] })),
     };
@@ -169,7 +188,7 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
       toolStep("wait_baseline", waitBaseline, { arguments: withIntake }),
       toolStep("fetch_findings", fetchFindings, { arguments: withIntake }),
       toolStep("auditor", auditor, { arguments: { ...ctx, found: "{{nodes.fetch_findings.content}}" } }),
-      toolStep("save_ledger", saveLedgerTool, { arguments: { ...withIntake, audit: "{{nodes.auditor.content}}" } }),
+      toolStep("save_ledger", saveLedgerTool, { arguments: { ...withIntake, audit: "{{nodes.auditor.content}}", found: "{{nodes.fetch_findings.content}}" } }),
       mapStep("findings", buildFindingWorkflow(d), { inputFrom: "nodes.save_ledger.content.items", maxConcurrency: 1 }),
       toolStep("reporter", reporter, { arguments: ctx }),
       toolStep("publish_report", publish, { arguments: { ...ctx, reporter: "{{nodes.reporter.content}}" } }),

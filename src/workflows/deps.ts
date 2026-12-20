@@ -10,7 +10,7 @@ import { keyOf } from "../tools/git.js";
 import type { PreflightRow } from "../tools/preflight.js";
 import type { sonarClient } from "../tools/sonar.js";
 
-export type SonarApi = Pick<ReturnType<typeof sonarClient>, "listNewIssues" | "waitForPrAnalysis" | "prGate">;
+export type SonarApi = Pick<ReturnType<typeof sonarClient>, "listNewIssues" | "listBranchIssues" | "newCodeMeasures" | "waitForPrAnalysis" | "prGate">;
 
 // Everything the workflows need from outside; tests inject fakes here.
 export interface NightDeps {

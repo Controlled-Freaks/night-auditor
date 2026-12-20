@@ -23,6 +23,7 @@ export interface NightConfig {
   tirionMaxRequests: number;
   circuitBreaker: number;
   sonarProject: string;
+  backlogExcludeRules?: string[];
   heartbeatMs: number;
   targetHints?: string[];
   checks?: ChecksConfig;

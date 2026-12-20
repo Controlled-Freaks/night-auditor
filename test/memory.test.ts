@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { rankIssues, type SelectedFinding, type SonarIssue } from "../src/agents/auditor.js";
 import { writeAtomic } from "../src/runtime/fsx.js";
-import { loadMemory, memoryPath, topPatterns, updateMemory } from "../src/tools/memory.js";
+import { isSpentIssue, loadMemory, memoryPath, topPatterns, updateMemory } from "../src/tools/memory.js";
 import { renderReport, type LedgerFinding, type NightLedger } from "../src/tools/report.js";
 import { tmpDir } from "./helpers.js";
 
@@ -54,7 +54,7 @@ describe("memory", () => {
   it("survives a corrupt memory file", () => {
     tmpDir();
     writeAtomic(memoryPath(), "{not json");
-    expect(loadMemory()).toEqual({ patterns: {}, nights: {} });
+    expect(loadMemory()).toEqual({ patterns: {}, nights: {}, issues: {} });
     updateMemory(ledger("n-1", [refusedRow("f1")]));
     expect(loadMemory().patterns["js:S1|src/a.ts"]!.refused).toBe(1);
   });
@@ -87,5 +87,19 @@ describe("memory", () => {
     const l = ledger("n-1", []);
     expect(renderReport(l, { learned: ["Pattern <b>x</b> was refused."] })).toContain("Pattern &lt;b&gt;x&lt;/b&gt; was refused.");
     expect(renderReport(l)).toContain("Nothing new learned tonight.");
+  });
+});
+
+describe("issue outcomes", () => {
+  it("counts merged and refused per issue key and marks spent ones", () => {
+    tmpDir();
+    updateMemory(ledger("n-1", [["K1", "js:S1", "src/a.ts", { status: "merged" }], ["K2", "js:S1", "src/b.ts", { status: "refused" }], ["K3", "js:S1", "src/c.ts", { status: "needs_you" }]]));
+    updateMemory(ledger("n-2", [["K2", "js:S1", "src/b.ts", { status: "refused" }]]));
+    const m = loadMemory();
+    expect(m.issues).toMatchObject({ K1: { merged: 1, refused: 0 }, K2: { merged: 0, refused: 2 } });
+    expect(isSpentIssue(m, "K1")).toBe(true);
+    expect(isSpentIssue(m, "K2")).toBe(true);
+    expect(isSpentIssue(m, "K3")).toBe(false);
+    expect(isSpentIssue(m, "none")).toBe(false);
   });
 });

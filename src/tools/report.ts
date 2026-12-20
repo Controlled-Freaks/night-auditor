@@ -44,6 +44,8 @@ export interface NightLedger {
   skipped: SkippedItem[];
   auditorSource: "model" | "fallback";
   findingsFrom?: string;
+  // Which tier fed the night: 0 none, 1 new code, 2 touched files, 3 backlog.
+  feed?: { tier: 0 | 1 | 2 | 3; newIssues: number; newLines?: number };
   preflight?: { name: string; ok: boolean; detail: string }[];
   findings: LedgerFinding[];
   crashes?: { at: string; resumedAt: string; step: string }[];
@@ -107,12 +109,31 @@ export function verdict(l: NightLedger): string {
 
 const rowOf = (l: NightLedger, id: string): SelectedFinding | undefined => l.selected.find((s) => s.findingId === id);
 
+const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+// States which tier fed the night, from the ledger feed field.
+export function feedLine(l: NightLedger): string {
+  const f = l.feed;
+  if (!f) return "";
+  const lines = f.newLines === undefined ? "" : ` across ${plural(f.newLines, "new line")}`;
+  const head = `Yesterday's new code had ${plural(f.newIssues, "Sonar issue")}${lines}`;
+  const m = l.selected.length;
+  if (f.tier === 1) return `${head}; tonight worked on ${m === 1 ? "1 of them" : `${m} of them`}.`;
+  if (f.tier === 2) return `${head}; tonight worked on ${plural(m, "older issue")} in files the day touched.`;
+  if (f.tier === 3) return `${head}; tonight worked on ${plural(m, "older issue")} from the main branch backlog.`;
+  return `${head}; no open older issues were left to work on.`;
+}
+
+const srcLabel = (sel: SelectedFinding | undefined): string => (sel?.source ? `source ${sel.source}` : "");
+
 function header(l: NightLedger): string {
+  const feed = feedLine(l);
   return [
     `<header id="header">`,
     `<h1>Night audit for ${escapeHtml(l.day)}</h1>`,
     `<p class="verdict">${escapeHtml(verdict(l))}</p>`,
     `<p>Night ${escapeHtml(l.nightId)} (${escapeHtml(l.mode)}) on ${escapeHtml(l.repo)}. Hours worked: ${escapeHtml(duration(l))}.</p>`,
+    ...(feed ? [`<p id="feed">${escapeHtml(feed)}</p>`] : []),
     `<p>Omega ${usd(l.cost.omegaUsd)} + Tirion ${usd(l.cost.tirionUsd)} = ${usd(totalUsd(l))} of ${usd(l.cost.capUsd)} cap</p>`,
     `</header>`,
   ].join("\n");
@@ -134,7 +155,7 @@ function needsYou(l: NightLedger): string {
   const items = l.findings.filter((f) => f.status === "needs_you");
   const lines = items.slice(0, 3).map((f) => {
     const sel = rowOf(l, f.findingId);
-    const where = sel ? ` (${escapeHtml(sel.file)}:${sel.lines[0]})` : "";
+    const where = sel ? ` (${escapeHtml(sel.file)}:${sel.lines[0]}${sel.source ? `, ${escapeHtml(srcLabel(sel))}` : ""})` : "";
     const pr = f.prUrl ? ` ${link(f.prUrl, "PR")}` : "";
     const step = f.testStep ? ` | ${escapeHtml(f.testStep)}` : "";
     return `<li>${escapeHtml(f.reason ?? "no reason recorded")}${where}${pr}${step}</li>`;
@@ -149,6 +170,7 @@ function mergedRow(l: NightLedger, f: LedgerFinding): string {
   const parts: string[] = [];
   parts.push(`<strong>${escapeHtml(sel?.rule ?? f.findingId)}</strong>`);
   if (sel) parts.push(`${escapeHtml(sel.file)}:${sel.lines[0]}-${sel.lines[1]}`);
+  if (sel?.source) parts.push(escapeHtml(srcLabel(sel)));
   if (f.diffUrl) parts.push(link(f.diffUrl, "diff"));
   if (f.diffStat) parts.push(`${f.diffStat.files} files, +${f.diffStat.added} -${f.diffStat.removed}`);
   if (f.tests) parts.push(`tests ${f.tests.passed}/${f.tests.total} passed, ${f.tests.added} added`);
@@ -180,7 +202,8 @@ function refused(l: NightLedger): string {
   for (const f of l.findings.filter((x) => x.status === "refused")) {
     const sel = rowOf(l, f.findingId);
     const why = f.reason ?? f.verifier?.reasons[0] ?? "no reason recorded";
-    items.push(`<li>${escapeHtml(sel?.rule ?? f.findingId)} ${escapeHtml(sel?.file ?? "")}: ${escapeHtml(why)}</li>`);
+    const src = sel?.source ? ` [${escapeHtml(srcLabel(sel))}]` : "";
+    items.push(`<li>${escapeHtml(sel?.rule ?? f.findingId)} ${escapeHtml(sel?.file ?? "")}${src}: ${escapeHtml(why)}</li>`);
   }
   for (const s of l.skipped) items.push(`<li>Skipped ${escapeHtml(s.issueKeys.join(", "))}: ${escapeHtml(s.reason)}</li>`);
   const body = items.length === 0 ? "<p>Nothing refused.</p>" : `<ul>\n${items.join("\n")}\n</ul>`;
@@ -208,7 +231,8 @@ function sonarDeltas(l: NightLedger): string {
     const cells = s
       ? [`${sel?.issueKeys.length ?? "n/a"}`, escapeHtml(s.gate), s.newViolations === undefined ? "n/a" : String(s.newViolations)]
       : ["Sonar unavailable", "", ""];
-    return `<tr><td>${escapeHtml(sel?.rule ?? f.findingId)} ${escapeHtml(sel?.file ?? "")}</td><td>${cells.join("</td><td>")}</td></tr>`;
+    const src = sel?.source ? ` [${escapeHtml(srcLabel(sel))}]` : "";
+    return `<tr><td>${escapeHtml(sel?.rule ?? f.findingId)} ${escapeHtml(sel?.file ?? "")}${src}</td><td>${cells.join("</td><td>")}</td></tr>`;
   });
   const head = "<tr><th>Fix</th><th>Issues targeted</th><th>Gate</th><th>New issues on the fix PR (gate new_violations)</th></tr>";
   const body = rows.length === 0 ? "<p>No fixes were attempted.</p>" : `<table>\n${head}\n${rows.join("\n")}\n</table>`;

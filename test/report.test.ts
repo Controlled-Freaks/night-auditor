@@ -146,3 +146,24 @@ describe("writeReport and loadLedger", () => {
     expect(loadLedger("n-2026-12-20")?.day).toBe("2026-12-20");
   });
 });
+
+describe("feed header and source", () => {
+  it("states the tier that fed the night", () => {
+    const l = base();
+    const n = l.selected.length;
+    const plain = (feed?: NightLedger["feed"]): string => renderReport({ ...l, feed }).replace(/&#39;/g, "'");
+    expect(plain()).not.toContain("Yesterday's new code");
+    const t2 = plain({ tier: 2, newIssues: 0, newLines: 1217 });
+    expect(t2).toContain(`Yesterday's new code had 0 Sonar issues across 1217 new lines; tonight worked on ${n} older issues in files the day touched.`);
+    expect(plain({ tier: 3, newIssues: 0 })).toContain(`Yesterday's new code had 0 Sonar issues; tonight worked on ${n} older issues from the main branch backlog.`);
+    expect(plain({ tier: 1, newIssues: 4, newLines: 1 })).toContain("had 4 Sonar issues across 1 new line; tonight worked on");
+    expect(plain({ tier: 0, newIssues: 0, newLines: 5 })).toContain("no open older issues were left");
+  });
+
+  it("shows the source on finding rows", () => {
+    const l = base();
+    const withSrc = { ...l, selected: l.selected.map((s) => ({ ...s, source: "touched-file backlog" as const })) };
+    const html = renderReport(withSrc);
+    expect(html.match(/source touched-file backlog/g)!.length).toBeGreaterThanOrEqual(3);
+  });
+});
