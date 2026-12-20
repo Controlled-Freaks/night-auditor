@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.env
+.night/
+.work/
+runs/*
+!runs/.gitkeep
+reports/*.tmp
