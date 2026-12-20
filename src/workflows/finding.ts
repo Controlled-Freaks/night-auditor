@@ -36,13 +36,18 @@ export { localChecks, type ChecksResult };
 
 const refixKey = (K: string): string => `${K}.r2`;
 
-function fixPrompt(c: FindingInput, d: NightDeps): string {
+// Rules every Tirion prompt carries, then the target repo's own hints from config.
+const SANDBOX_RULE = "Never ask to run anything outside the sandbox; if a command fails in the sandbox, change the approach instead.";
+const rulesOf = (hints: string[] = []): string[] => [SANDBOX_RULE, ...hints];
+
+export function fixPrompt(c: FindingInput, d: NightDeps): string {
   const f = c.finding;
   return [
     `Fix ${f.rule} in file ${f.file} lines ${f.lines[0]}-${f.lines[1]}.`,
     f.why,
     `Hint: ${f.fixHint}`,
     `Keep the diff under ${d.cfg.diffCap} changed lines. Change only that file and its tests. Do not commit.`,
+    ...rulesOf(d.cfg.targetHints),
   ].join("\n");
 }
 
@@ -53,18 +58,39 @@ function refixPrompt(c: FindingInput, gate: JsonObject): string {
   return `The quality gate failed on file ${c.finding.file} after your fix: ${bad.join(", ") || "no detail"}.\nFix what the gate flags. Do not commit.`;
 }
 
-function testPrompt(survivors: Survivor[]): string {
+export function testPrompt(survivors: Survivor[], hints?: string[]): string {
   const lines = survivors.map((s) => `- ${s.file}:${s.line} ${s.mutator} -> ${s.replacement}`);
   return [
     "Mutation testing left these mutants of your fix alive:",
     ...lines,
     "Write the smallest vitest test, in the package's existing test layout, that kills the surviving mutants.",
     "Change test files only, no source files. Do not commit.",
+    ...rulesOf(hints),
   ].join("\n");
 }
 
 const mutEvidence = (m?: MutationPart) =>
   m?.ran ? { killed: m.killed, survived: m.survived, noCoverage: m.noCoverage, timeout: m.timeout, score: m.score } : undefined;
+
+// First approval_denied reason in a Tirion jsonl stream, if any.
+function deniedReason(resultPath: string): string | undefined {
+  try {
+    const stream = readFileSync(resultPath.replace(/\.result\.json$/, ".jsonl"), "utf8");
+    for (const line of stream.split("\n")) {
+      if (!line.includes("approval_denied")) continue;
+      try {
+        const o = JSON.parse(line) as { reason?: unknown; data?: { reason?: unknown } };
+        const r = o.reason ?? o.data?.reason;
+        if (typeof r === "string" && r) return r;
+      } catch {
+        // not a json line
+      }
+    }
+  } catch {
+    // no stream file
+  }
+  return undefined;
+}
 
 async function discard(wt: string): Promise<void> {
   await git(wt, ["checkout", "--", "."]);
@@ -106,7 +132,7 @@ function testsTool(d: NightDeps) {
       let r: TirionRunResult;
       try {
         r = await runTirion({
-          K, nightId: c.nightId, attempt: 2, worktree: wt, prompt: testPrompt(m.survivors ?? []), runsDir: runsDir(),
+          K, nightId: c.nightId, attempt: 2, worktree: wt, prompt: testPrompt(m.survivors ?? [], d.cfg.targetHints), runsDir: runsDir(),
           pidDir: join(runsDir(), "pids"), timeoutS: d.cfg.tirionTimeoutS, maxRequests: d.cfg.tirionMaxRequests, fake: d.fake,
         });
       } catch (err) {
@@ -117,6 +143,10 @@ function testsTool(d: NightDeps) {
       patchFinding(c.nightId, c.finding.findingId, { costUsd: fixCost + cost });
       if (r.status !== "ok") {
         await discard(wt);
+        if (r.classification === "permission_fail") {
+          const why = deniedReason(r.resultPath);
+          return await skip(`test step refused: Tirion asked for an action outside fail-on-ask${why ? ` (${why})` : ""}`, cost);
+        }
         return await skip(`test step ${r.reason ?? r.status}, discarded`, cost);
       }
       const dirty = (await git(wt, ["status", "--porcelain", "--untracked-files=all"])).split("\n").filter(Boolean).map((l) => l.slice(3));

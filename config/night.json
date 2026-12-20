@@ -11,6 +11,11 @@
   "circuitBreaker": 3,
   "sonarProject": "Controlled-Freaks_svelte",
   "heartbeatMs": 60000,
+  "targetHints": [
+    "For svelte: do not add or run tests under packages/svelte/tests/runtime-browser (they need a real browser that the sandbox cannot start).",
+    "Prefer packages/svelte/tests/runtime-runes/samples/<new-sample>/ (jsdom, _config.js + main.svelte) or a plain *.test.ts next to the code.",
+    "Run only that sample with `pnpm vitest run packages/svelte/tests/runtime-runes/test.ts -t <sample-name>`."
+  ],
   "checks": {
     "install": "pnpm install --frozen-lockfile --prefer-offline",
     "test": "pnpm vitest run --changed {baseSha} --exclude '**/runtime-browser/**'",

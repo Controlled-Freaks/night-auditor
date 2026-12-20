@@ -21,6 +21,7 @@ export interface NightConfig {
   circuitBreaker: number;
   sonarProject: string;
   heartbeatMs: number;
+  targetHints?: string[];
   checks?: ChecksConfig;
 }
 

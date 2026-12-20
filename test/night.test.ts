@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runNight } from "../src/runtime/runner.js";
 import { parseArgs } from "../src/main.js";
 import type { NightLedger } from "../src/tools/report.js";
-import { localChecks } from "../src/workflows/finding.js";
+import { fixPrompt, localChecks, testPrompt } from "../src/workflows/finding.js";
 import { DAY, NIGHT, gitEnv, makeDeps, makeWorld } from "./fixtures/night-fakes.mjs";
 import { tmpDir } from "./helpers.js";
 
@@ -176,6 +176,29 @@ describe("test-writing step", () => {
     }
     expect(calls.filter((c) => c.startsWith("stryker"))).toHaveLength(2);
   }, 120_000);
+
+  it("records why a refused test step was refused and shows it in the report", async () => {
+    const dir = setup();
+    setEnv("FAKE_TIRION_TEST_CLASSIFICATION", "permission_fail");
+    const { deps } = testStepDeps(dir);
+    expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
+    const want = "test step refused: Tirion asked for an action outside fail-on-ask (run curl outside the sandbox)";
+    for (const f of ledger(dir).findings) expect(f.testStep).toBe(want);
+    delete process.env.FAKE_TIRION_TEST_CLASSIFICATION;
+    expect(readFileSync(join(dir, "reports", `${DAY}.html`), "utf8")).toContain(want);
+  }, 120_000);
+
+  it("adds the sandbox rule and the target hints to the fix and test prompts", () => {
+    const hints = ["hint one", "hint two"];
+    const finding = { rule: "r", file: "a.js", lines: [1, 2], why: "w", fixHint: "h" };
+    const fix = fixPrompt({ finding } as any, { cfg: { diffCap: 50, targetHints: hints } } as any);
+    const test = testPrompt([{ file: "a.js", line: 2, mutator: "M", replacement: "x" }] as any, hints);
+    for (const p of [fix, test]) {
+      expect(p).toContain("Never ask to run anything outside the sandbox; if a command fails in the sandbox, change the approach instead.");
+      expect(p).toContain("hint one\nhint two");
+    }
+    expect(fixPrompt({ finding } as any, { cfg: { diffCap: 50 } } as any)).not.toContain("hint one");
+  });
 
   it("does nothing when requestTests is false", async () => {
     const dir = setup();

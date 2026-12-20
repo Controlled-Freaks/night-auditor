@@ -46,7 +46,7 @@ if (rel) {
   if (!body.split("\n").includes(marker)) appendFileSync(file, (body === "" || body.endsWith("\n") ? "" : "\n") + marker + "\n");
 }
 
-const classification = process.env.FAKE_TIRION_CLASSIFICATION ?? "success";
+const classification = (testMode ? process.env.FAKE_TIRION_TEST_CLASSIFICATION : undefined) ?? process.env.FAKE_TIRION_CLASSIFICATION ?? "success";
 const text = `fake fix applied to ${rel}`;
 const result = {
   exit_classification: classification,
@@ -65,5 +65,6 @@ if (resultFile) {
   writeFileSync(resultFile, JSON.stringify(result));
 }
 console.log(JSON.stringify({ type: "stream_header", schema_version: 1 }));
+if (classification === "permission_fail") console.log(JSON.stringify({ type: "approval_denied", reason: "run curl outside the sandbox" }));
 console.log(JSON.stringify({ type: "final", text }));
 process.exit(Number(process.env.FAKE_TIRION_EXIT ?? 0));

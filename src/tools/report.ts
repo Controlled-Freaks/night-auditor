@@ -128,7 +128,8 @@ function needsYou(l: NightLedger): string {
     const sel = rowOf(l, f.findingId);
     const where = sel ? ` (${escapeHtml(sel.file)}:${sel.lines[0]})` : "";
     const pr = f.prUrl ? ` ${link(f.prUrl, "PR")}` : "";
-    return `<li>${escapeHtml(f.reason ?? "no reason recorded")}${where}${pr}</li>`;
+    const step = f.testStep ? ` | ${escapeHtml(f.testStep)}` : "";
+    return `<li>${escapeHtml(f.reason ?? "no reason recorded")}${where}${pr}${step}</li>`;
   });
   const more = items.length > 3 ? `<p>and ${items.length - 3} more</p>` : "";
   const body = items.length === 0 ? "<p>Nothing needs you.</p>" : `<ul>\n${lines.join("\n")}\n</ul>\n${more}`;
