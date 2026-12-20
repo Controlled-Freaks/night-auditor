@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runNight } from "../src/runtime/runner.js";
 import { parseArgs } from "../src/main.js";
 import type { NightLedger } from "../src/tools/report.js";
-import { fixPrompt, localChecks, testPrompt } from "../src/workflows/finding.js";
+import { fixPrompt, localChecks, refixPrompt, testPrompt } from "../src/workflows/finding.js";
 import { DAY, NIGHT, gitEnv, makeDeps, makeWorld } from "./fixtures/night-fakes.mjs";
 import { tmpDir } from "./helpers.js";
 
@@ -216,10 +216,14 @@ describe("test-writing step", () => {
     const finding = { rule: "r", file: "a.js", lines: [1, 2], why: "w", fixHint: "h" };
     const fix = fixPrompt({ finding } as any, { cfg: { diffCap: 50, targetHints: hints } } as any);
     const test = testPrompt([{ file: "a.js", line: 2, mutator: "M", replacement: "x" }] as any, hints);
-    for (const p of [fix, test]) {
+    const refix = refixPrompt({ finding } as any, { conditions: [] });
+    for (const p of [fix, test, refix]) {
       expect(p).toContain("Never ask to run anything outside the sandbox; if a command fails in the sandbox, change the approach instead.");
-      expect(p).toContain("hint one\nhint two");
+      expect(p).toContain(
+        "Create and edit files only with your file tools (write_file, apply_patch). Never write files through the shell: no heredocs, no python -c or node -e, no eval, no command or process substitution. Shell is only for running tests and read-only git commands.",
+      );
     }
+    for (const p of [fix, test]) expect(p).toContain("hint one\nhint two");
     expect(fixPrompt({ finding } as any, { cfg: { diffCap: 50 } } as any)).not.toContain("hint one");
   });
 

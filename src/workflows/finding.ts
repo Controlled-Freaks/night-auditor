@@ -38,7 +38,9 @@ const refixKey = (K: string): string => `${K}.r2`;
 
 // Rules every Tirion prompt carries, then the target repo's own hints from config.
 const SANDBOX_RULE = "Never ask to run anything outside the sandbox; if a command fails in the sandbox, change the approach instead.";
-const rulesOf = (hints: string[] = []): string[] => [SANDBOX_RULE, ...hints];
+const FILE_RULE =
+  "Create and edit files only with your file tools (write_file, apply_patch). Never write files through the shell: no heredocs, no python -c or node -e, no eval, no command or process substitution. Shell is only for running tests and read-only git commands.";
+const rulesOf = (hints: string[] = []): string[] => [SANDBOX_RULE, FILE_RULE, ...hints];
 
 export function fixPrompt(c: FindingInput, d: NightDeps): string {
   const f = c.finding;
@@ -51,11 +53,11 @@ export function fixPrompt(c: FindingInput, d: NightDeps): string {
   ].join("\n");
 }
 
-function refixPrompt(c: FindingInput, gate: JsonObject): string {
+export function refixPrompt(c: FindingInput, gate: JsonObject): string {
   const bad = ((gate.conditions as { status: string; metricKey: string; actualValue: string }[] | undefined) ?? [])
     .filter((x) => x.status === "ERROR")
     .map((x) => `${x.metricKey}=${x.actualValue}`);
-  return `The quality gate failed on file ${c.finding.file} after your fix: ${bad.join(", ") || "no detail"}.\nFix what the gate flags. Do not commit.`;
+  return `The quality gate failed on file ${c.finding.file} after your fix: ${bad.join(", ") || "no detail"}.\nFix what the gate flags. Do not commit.\n${rulesOf().join("\n")}`;
 }
 
 export function testPrompt(survivors: Survivor[], hints?: string[]): string {
