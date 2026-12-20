@@ -8,6 +8,7 @@ import { activity } from "./runtime/activity.js";
 import { runsDir, setRunsDir } from "./runtime/fsx.js";
 import { bootId, log, startHeartbeat } from "./runtime/log.js";
 import { reapStale } from "./runtime/reaper.js";
+import { flushTraces, setupTraces } from "./runtime/traces.js";
 import { isFinished, runNight } from "./runtime/runner.js";
 import { listActiveDays } from "./tools/intake.js";
 import { preflight } from "./tools/preflight.js";
@@ -93,6 +94,7 @@ export async function main(argv: string[]): Promise<number> {
   if (process.env.NA_RUNS) setRunsDir(resolve(process.env.NA_RUNS));
   const fakesDir = process.env.NA_FAKES ? resolve(process.env.NA_FAKES_DIR ?? ".work/fakes") : undefined;
   log("boot", { reason: process.env.NA_BOOT_REASON ?? "start", argv });
+  setupTraces();
   const pidDir = join(runsDir(), "pids");
   await reapStale(pidDir);
 
@@ -116,6 +118,7 @@ export async function main(argv: string[]): Promise<number> {
   const stop = (sig: string) => async () => {
     log("signal", { sig }, night || undefined);
     await reapStale(pidDir);
+    await flushTraces();
     process.exit(143);
   };
   process.on("SIGTERM", stop("SIGTERM"));
@@ -149,6 +152,7 @@ export async function main(argv: string[]): Promise<number> {
     }
   }
   stopBeat();
+  await flushTraces();
   return code;
 }
 

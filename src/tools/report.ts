@@ -1,6 +1,8 @@
 import { join } from "node:path";
 import type { SelectedFinding, SkippedItem } from "../agents/auditor.js";
 import { readJson, runsDir, writeAtomic } from "../runtime/fsx.js";
+import type { ReplayHit } from "./replay.js";
+import { renderTimeline, type LogEvent } from "./timeline.js";
 
 export type FindingStatus = "merged" | "refused" | "needs_you" | "pending";
 
@@ -18,6 +20,9 @@ export interface LedgerFinding {
   mutation?: { killed: number; total: number; before?: { killed: number; total: number }; after?: { killed: number; total: number } };
   testStep?: string;
   reruns?: { green: number; total: number };
+  // Fix PR gate: its status and the new_violations condition value, when Sonar reported one.
+  sonar?: { gate: string; newViolations?: number };
+  replay?: ReplayHit;
   reason?: string;
   costUsd?: number;
 }
@@ -29,6 +34,7 @@ export interface NightLedger {
   day: string;
   repo: string;
   startedAt: string;
+  upstreamSha?: string;
   endedAt?: string;
   bundlePr?: { url: string; number: number };
   bundleMergeSha?: string;
@@ -62,6 +68,8 @@ export interface ReportExtras {
   effectsCount?: number;
   now?: string;
   prose?: Prose;
+  events?: LogEvent[];
+  learned?: string[];
 }
 
 export function escapeHtml(s: string): string {
@@ -191,6 +199,54 @@ function gateHistory(l: NightLedger): string {
   return `<section id="gate-history">\n<h2>Gate history</h2>\n${body}\n</section>`;
 }
 
+const UPSTREAM_COMMIT = "https://github.com/sveltejs/svelte/commit/";
+
+function sonarDeltas(l: NightLedger): string {
+  const rows = l.findings.map((f) => {
+    const sel = rowOf(l, f.findingId);
+    const s = f.sonar;
+    const cells = s
+      ? [`${sel?.issueKeys.length ?? "n/a"}`, escapeHtml(s.gate), s.newViolations === undefined ? "n/a" : String(s.newViolations)]
+      : ["Sonar unavailable", "", ""];
+    return `<tr><td>${escapeHtml(sel?.rule ?? f.findingId)} ${escapeHtml(sel?.file ?? "")}</td><td>${cells.join("</td><td>")}</td></tr>`;
+  });
+  const head = "<tr><th>Fix</th><th>Issues targeted</th><th>Gate</th><th>New issues on the fix PR (gate new_violations)</th></tr>";
+  const body = rows.length === 0 ? "<p>No fixes were attempted.</p>" : `<table>\n${head}\n${rows.join("\n")}\n</table>`;
+  return `<section id="sonar">\n<h2>Sonar deltas</h2>\n${body}\n</section>`;
+}
+
+function timeline(extras: ReportExtras): string {
+  return `<section id="timeline">\n<h2>Night timeline</h2>\n${renderTimeline(extras.events ?? [])}\n</section>`;
+}
+
+function memory(extras: ReportExtras): string {
+  const ps = (extras.learned ?? []).map((s) => `<li>${escapeHtml(s)}</li>`);
+  const body = ps.length === 0 ? "<p>Nothing new learned tonight.</p>" : `<ul>\n${ps.join("\n")}\n</ul>`;
+  return `<section id="memory">\n<h2>Memory</h2>\n${body}\n</section>`;
+}
+
+// Replay nights only. A later upstream touch of the same lines is weak evidence, not proof the finding was real.
+function replayScore(l: NightLedger): string {
+  if (l.mode !== "replay") return "";
+  const checked = l.findings.filter((f) => f.replay);
+  const hits = checked.filter((f) => f.replay!.laterChanged);
+  const lis = hits.map((f) => {
+    const r = f.replay!;
+    const sel = rowOf(l, f.findingId);
+    const sha = r.firstChangeSha ?? "";
+    return `<li>${escapeHtml(sel?.rule ?? f.findingId)} ${escapeHtml(sel?.file ?? "")}: ${link(UPSTREAM_COMMIT + sha, sha.slice(0, 10))} ${escapeHtml(r.firstChangeDate ?? "")} ${escapeHtml(r.subject ?? "")}</li>`;
+  });
+  const unchecked = l.selected.length - checked.length;
+  return [
+    `<section id="replay-score">`,
+    `<h2>Replay score</h2>`,
+    `<p>${hits.length} of ${checked.length} flagged findings were later touched upstream.${unchecked > 0 ? ` ${unchecked} could not be checked.` : ""}</p>`,
+    `<p>Touched later is weak evidence: upstream may have changed those lines for any reason, so it does not prove the finding was real.</p>`,
+    lis.length ? `<ul>\n${lis.join("\n")}\n</ul>` : "",
+    `</section>`,
+  ].filter(Boolean).join("\n");
+}
+
 function honest(l: NightLedger, extras: ReportExtras): string {
   const merged = count(l, "merged");
   const auditor = l.auditorSource === "fallback" ? "deterministic fallback" : "model";
@@ -226,10 +282,10 @@ const CSS =
   "body{font-family:system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem;line-height:1.5;color:#1b1b1b}" +
   "h1{margin-bottom:.2rem}.verdict{font-size:1.25rem;font-weight:600}section,header,footer{margin:1.5rem 0}" +
   "code,pre{background:#f1f1f1;padding:.1rem .3rem;border-radius:4px;overflow-x:auto}pre{padding:.6rem}" +
-  ".tag{font-size:.7rem;background:#e4ecf7;border-radius:3px;padding:0 .3rem}li{margin:.3rem 0}";
+  ".tag{font-size:.7rem;background:#e4ecf7;border-radius:3px;padding:0 .3rem}li{margin:.3rem 0}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2rem .5rem;text-align:left}";
 
 export function renderReport(l: NightLedger, extras: ReportExtras = {}): string {
-  const body = [header(l), notes(extras.prose), needsYou(l), reconciled(l), refused(l), gateHistory(l), honest(l, extras), footer(l, extras)];
+  const body = [header(l), notes(extras.prose), needsYou(l), reconciled(l), refused(l), gateHistory(l), sonarDeltas(l), timeline(extras), memory(extras), replayScore(l), honest(l, extras), footer(l, extras)];
   return [
     "<!DOCTYPE html>",
     `<html lang="en">`,
