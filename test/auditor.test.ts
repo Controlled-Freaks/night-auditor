@@ -1,0 +1,182 @@
+import { scriptedModel } from "@future-agi/omega-core/testing";
+import { describe, expect, it } from "vitest";
+import {
+  auditorAgent,
+  findingId,
+  rankIssues,
+  runAuditor,
+  type AuditorInput,
+  type SonarIssue,
+} from "../src/agents/auditor.js";
+import { budgetFile, createBudget } from "../src/runtime/budget.js";
+import { writeAtomic } from "../src/runtime/fsx.js";
+import { tmpDir } from "./helpers.js";
+
+const issue = (o: Partial<SonarIssue> & { key: string }): SonarIssue => ({
+  rule: "js:S1",
+  severity: "MAJOR",
+  file: "src/a.ts",
+  line: 10,
+  message: "msg",
+  effortMin: 5,
+  ...o,
+});
+
+const input = (issues: SonarIssue[], maxFindings = 5, changedFiles = ["src/a.ts", "src/b.ts"]): AuditorInput => ({
+  issues,
+  coverageGaps: [],
+  changedFiles,
+  maxFindings,
+});
+
+const model = (turn: unknown) => scriptedModel({ id: "na-haiku", turns: [turn as string] });
+
+describe("findingId", () => {
+  it("is stable and shaped f-<10 hex>", () => {
+    const i = issue({ key: "K1" });
+    expect(findingId(i)).toMatch(/^f-[0-9a-f]{10}$/);
+    expect(findingId({ ...i })).toBe(findingId(i));
+    expect(findingId(issue({ key: "K2" }))).not.toBe(findingId(i));
+    expect(findingId(issue({ key: "K1", line: undefined }))).toBe(findingId({ ...i, line: 0 }));
+  });
+});
+
+describe("auditorAgent", () => {
+  it("names the haiku provider id", () => {
+    expect(auditorAgent).toMatchObject({ name: "auditor", model: "na-haiku" });
+  });
+});
+
+describe("rankIssues", () => {
+  it("orders by severity x confidence", () => {
+    const out = rankIssues(
+      input([
+        issue({ key: "minor", severity: "MINOR", effortMin: 5 }), // 2
+        issue({ key: "blockerSlow", severity: "BLOCKER", effortMin: 60 }), // 1.5
+        issue({ key: "majorFast", severity: "MAJOR", effortMin: 5 }), // 3
+        issue({ key: "criticalMid", severity: "CRITICAL", effortMin: 20 }), // 2.4
+        issue({ key: "infoNone", severity: "INFO", effortMin: undefined }), // 0.5
+      ]),
+    );
+    expect(out.selected.map((s) => s.issueKeys[0])).toEqual(["majorFast", "criticalMid", "minor", "blockerSlow", "infoNone"]);
+  });
+
+  it("breaks ties by file, line, key", () => {
+    const out = rankIssues(
+      input([
+        issue({ key: "c", file: "src/b.ts", line: 1 }),
+        issue({ key: "b", file: "src/a.ts", line: 20 }),
+        issue({ key: "z", file: "src/a.ts", line: 10 }),
+        issue({ key: "a", file: "src/a.ts", line: 10 }),
+      ]),
+    );
+    expect(out.selected.map((s) => s.issueKeys[0])).toEqual(["a", "z", "b", "c"]);
+  });
+
+  it("caps at maxFindings and skips the rest with a reason", () => {
+    const out = rankIssues(input([issue({ key: "1", line: 1 }), issue({ key: "2", line: 2 }), issue({ key: "3", line: 3 })], 2));
+    expect(out.selected).toHaveLength(2);
+    expect(out.skipped).toEqual([{ issueKeys: ["3"], reason: "ranked below the maxFindings cap" }]);
+    expect(rankIssues(input([issue({ key: "1" })], 0)).selected).toEqual([]);
+  });
+
+  it("skips files outside changedFiles", () => {
+    const out = rankIssues(input([issue({ key: "x", file: "src/other.ts" })]));
+    expect(out.selected).toEqual([]);
+    expect(out.skipped).toEqual([{ issueKeys: ["x"], reason: "not in changed files" }]);
+  });
+
+  it("fills ids, lines and risk", () => {
+    const i = issue({ key: "k", severity: "CRITICAL", line: 7 });
+    const [s] = rankIssues(input([i])).selected;
+    expect(s).toMatchObject({ findingId: findingId(i), file: "src/a.ts", lines: [7, 7], rule: "js:S1", risk: "high" });
+    const risks = (["BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO"] as const).map(
+      (severity) => rankIssues(input([issue({ key: "k", severity })])).selected[0]!.risk,
+    );
+    expect(risks).toEqual(["high", "high", "medium", "low", "low"]);
+  });
+
+  it("is deterministic", () => {
+    const i = input([issue({ key: "1" }), issue({ key: "2", line: 3 })]);
+    expect(rankIssues(i)).toEqual(rankIssues(i));
+  });
+});
+
+describe("runAuditor", () => {
+  const issues = [issue({ key: "K1" }), issue({ key: "K2", line: 30, severity: "BLOCKER" })];
+  const valid = (over: object = {}) =>
+    JSON.stringify({
+      selected: [
+        {
+          findingId: findingId(issues[0]!),
+          issueKeys: ["K1"],
+          file: "src/a.ts",
+          lines: [10, 12],
+          rule: "js:S1",
+          why: "w",
+          fixHint: "h",
+          risk: "low",
+          ...over,
+        },
+      ],
+      skipped: [{ issueKeys: ["K2"], reason: "too big" }],
+    });
+
+  it("uses valid model output", async () => {
+    const m = model(valid());
+    const res = await runAuditor(input(issues), m);
+    expect(res.source).toBe("model");
+    expect(res.output.selected).toHaveLength(1);
+    expect(res.output.selected[0]!.lines).toEqual([10, 12]);
+    expect(m.calls).toBe(1);
+  });
+
+  it("accepts a fenced JSON reply and caps at maxFindings", async () => {
+    const two = JSON.parse(valid()) as { selected: object[]; skipped: object[] };
+    two.selected.push({ ...two.selected[0]!, findingId: findingId(issues[1]!), issueKeys: ["K2"] });
+    const res = await runAuditor(input(issues, 1), model("```json\n" + JSON.stringify(two) + "\n```"));
+    expect(res.source).toBe("model");
+    expect(res.output.selected).toHaveLength(1);
+  });
+
+  it("falls back on invalid JSON", async () => {
+    const res = await runAuditor(input(issues), model("not json"));
+    expect(res.source).toBe("fallback");
+    expect(res.fallbackReason).toMatch(/invalid model output/);
+    expect(res.output).toEqual(rankIssues(input(issues)));
+  });
+
+  it("falls back on an unknown issue key", async () => {
+    const res = await runAuditor(input(issues), model(valid({ issueKeys: ["NOPE"] })));
+    expect(res.source).toBe("fallback");
+  });
+
+  it("falls back on an unknown findingId, a file outside changedFiles and a bad risk", async () => {
+    for (const over of [{ findingId: "f-0000000000" }, { file: "src/zzz.ts" }, { risk: "huge" }, { lines: [1] }]) {
+      expect((await runAuditor(input(issues), model(valid(over)))).source).toBe("fallback");
+    }
+  });
+
+  it("falls back when the model throws", async () => {
+    const res = await runAuditor(input(issues), model(new Error("boom")));
+    expect(res.source).toBe("fallback");
+    expect(res.fallbackReason).toMatch(/boom/);
+  });
+
+  it("falls back with a budget reason when the budget blocks", async () => {
+    tmpDir();
+    writeAtomic(budgetFile(), JSON.stringify({ inputTokens: 0, outputTokens: 0, totalTokens: 0, usd: 10 }));
+    const raw = scriptedModel({
+      id: "na-haiku",
+      turns: [valid()],
+      billing: "paid",
+      honorsMaxOutputTokens: true,
+      hardBudget: { estimateInputTokens: () => 100 },
+    });
+    const { providers } = createBudget([raw]);
+    const res = await runAuditor(input(issues), providers[0]!);
+    expect(res.source).toBe("fallback");
+    expect(res.fallbackReason).toBe("budget exceeded");
+    expect(raw.calls).toBe(0);
+  });
+});

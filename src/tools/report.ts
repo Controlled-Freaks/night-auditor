@@ -1,0 +1,261 @@
+import { join } from "node:path";
+import type { SelectedFinding, SkippedItem } from "../agents/auditor.js";
+import { readJson, runsDir, writeAtomic } from "../runtime/fsx.js";
+
+export type FindingStatus = "merged" | "refused" | "needs_you" | "pending";
+
+export interface LedgerFinding {
+  findingId: string;
+  K: string;
+  status: FindingStatus;
+  prUrl?: string;
+  diffUrl?: string;
+  mergeSha?: string;
+  diffStat?: { files: number; added: number; removed: number };
+  verifier?: { verdict: string; reasons: string[]; claimMismatches: string[] };
+  gates: { attempt: number; status: "OK" | "ERROR"; analysisUrl?: string }[];
+  tests?: { passed: number; total: number; added: number };
+  mutation?: { killed: number; total: number };
+  reruns?: { green: number; total: number };
+  reason?: string;
+  costUsd?: number;
+}
+
+// The contract runs/<night>/ledger.json follows.
+export interface NightLedger {
+  nightId: string;
+  mode: "live" | "replay";
+  day: string;
+  repo: string;
+  startedAt: string;
+  endedAt?: string;
+  bundlePr?: { url: string; number: number };
+  bundleMergeSha?: string;
+  baselinePr?: { url: string };
+  cost: { omegaUsd: number; tirionUsd: number; capUsd: number };
+  selected: SelectedFinding[];
+  skipped: SkippedItem[];
+  auditorSource: "model" | "fallback";
+  findings: LedgerFinding[];
+  crashes?: { at: string; resumedAt: string; step: string }[];
+}
+
+export interface ProseSentence {
+  text: string;
+  factIds: string[];
+}
+
+export interface ProseSection {
+  name: string;
+  sentences: ProseSentence[];
+}
+
+export interface Prose {
+  sections: ProseSection[];
+}
+
+export interface ReportExtras {
+  logPath?: string;
+  effectsCount?: number;
+  now?: string;
+  prose?: Prose;
+}
+
+export function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+const isHttp = (url: string): boolean => /^https?:\/\/[^\s"'<>]+$/i.test(url);
+
+// Only http(s) becomes a link; anything else is shown as escaped text.
+function link(url: string | undefined, label?: string): string {
+  if (!url) return "";
+  return isHttp(url) ? `<a href="${escapeHtml(url)}">${escapeHtml(label ?? url)}</a>` : escapeHtml(url);
+}
+
+const usd = (n: number): string => `$${n.toFixed(2)}`;
+const hhmm = (iso: string): string => (iso.length >= 16 ? iso.slice(11, 16) : iso);
+const totalUsd = (l: NightLedger): number => l.cost.omegaUsd + l.cost.tirionUsd;
+const count = (l: NightLedger, s: FindingStatus): number => l.findings.filter((f) => f.status === s).length;
+
+export function duration(l: NightLedger): string {
+  if (!l.endedAt) return "in progress";
+  const ms = Date.parse(l.endedAt) - Date.parse(l.startedAt);
+  if (!Number.isFinite(ms) || ms < 0) return "in progress";
+  const mins = Math.floor(ms / 60000);
+  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+}
+
+export function verdict(l: NightLedger): string {
+  const needs = count(l, "needs_you");
+  if (l.selected.length === 0) return "Quiet night. Nothing to reconcile.";
+  if (needs > 0) return needs === 1 ? "1 discrepancy needs the manager." : `${needs} discrepancies need the manager.`;
+  if (l.findings.length > 0 && l.findings.every((f) => f.status === "merged")) return "Books balanced.";
+  return "No discrepancy needs the manager, but not everything was merged.";
+}
+
+const rowOf = (l: NightLedger, id: string): SelectedFinding | undefined => l.selected.find((s) => s.findingId === id);
+
+function header(l: NightLedger): string {
+  return [
+    `<header id="header">`,
+    `<h1>Night audit for ${escapeHtml(l.day)}</h1>`,
+    `<p class="verdict">${escapeHtml(verdict(l))}</p>`,
+    `<p>Night ${escapeHtml(l.nightId)} (${escapeHtml(l.mode)}) on ${escapeHtml(l.repo)}. Hours worked: ${escapeHtml(duration(l))}.</p>`,
+    `<p>Omega ${usd(l.cost.omegaUsd)} + Tirion ${usd(l.cost.tirionUsd)} = ${usd(totalUsd(l))} of ${usd(l.cost.capUsd)} cap</p>`,
+    `</header>`,
+  ].join("\n");
+}
+
+function notes(prose: Prose | undefined): string {
+  if (!prose || prose.sections.length === 0) return "";
+  const parts = prose.sections.map((s) => {
+    const ps = s.sentences.map((x) => {
+      const tags = x.factIds.map((id) => `<span class="tag">${escapeHtml(id)}</span>`).join(" ");
+      return `<p>${escapeHtml(x.text)} ${tags}</p>`;
+    });
+    return `<h3>${escapeHtml(s.name)}</h3>\n${ps.join("\n")}`;
+  });
+  return `<section id="notes">\n<h2>Notes</h2>\n${parts.join("\n")}\n</section>`;
+}
+
+function needsYou(l: NightLedger): string {
+  const items = l.findings.filter((f) => f.status === "needs_you");
+  const lines = items.slice(0, 3).map((f) => {
+    const sel = rowOf(l, f.findingId);
+    const where = sel ? ` (${escapeHtml(sel.file)}:${sel.lines[0]})` : "";
+    const pr = f.prUrl ? ` ${link(f.prUrl, "PR")}` : "";
+    return `<li>${escapeHtml(f.reason ?? "no reason recorded")}${where}${pr}</li>`;
+  });
+  const more = items.length > 3 ? `<p>and ${items.length - 3} more</p>` : "";
+  const body = items.length === 0 ? "<p>Nothing needs you.</p>" : `<ul>\n${lines.join("\n")}\n</ul>\n${more}`;
+  return `<section id="needs-you">\n<h2>Needs you</h2>\n${body}\n</section>`;
+}
+
+function mergedRow(l: NightLedger, f: LedgerFinding): string {
+  const sel = rowOf(l, f.findingId);
+  const parts: string[] = [];
+  parts.push(`<strong>${escapeHtml(sel?.rule ?? f.findingId)}</strong>`);
+  if (sel) parts.push(`${escapeHtml(sel.file)}:${sel.lines[0]}-${sel.lines[1]}`);
+  if (f.diffUrl) parts.push(link(f.diffUrl, "diff"));
+  if (f.diffStat) parts.push(`${f.diffStat.files} files, +${f.diffStat.added} -${f.diffStat.removed}`);
+  if (f.tests) parts.push(`tests ${f.tests.passed}/${f.tests.total} passed, ${f.tests.added} added`);
+  if (f.mutation) parts.push(`mutants killed ${f.mutation.killed}/${f.mutation.total}`);
+  if (f.reruns) parts.push(`reruns ${f.reruns.green}/${f.reruns.total} green`);
+  if (f.verifier) {
+    const first = f.verifier.reasons[0];
+    parts.push(`verifier ${escapeHtml(f.verifier.verdict)}${first ? `: ${escapeHtml(first)}` : ""}`);
+  }
+  return `<li>${parts.join(" | ")}</li>`;
+}
+
+function reconciled(l: NightLedger): string {
+  const merged = l.findings.filter((f) => f.status === "merged");
+  const out = [`<section id="reconciled">`, `<h2>Reconciled (merged)</h2>`];
+  if (l.bundlePr) out.push(`<p>Bundle PR: ${link(l.bundlePr.url, `#${l.bundlePr.number}`)}</p>`);
+  out.push(merged.length === 0 ? "<p>Nothing merged.</p>" : `<ul>\n${merged.map((f) => mergedRow(l, f)).join("\n")}\n</ul>`);
+  if (l.bundleMergeSha) out.push(`<p>To undo the bundle:</p>\n<pre><code>git revert -m 1 ${escapeHtml(l.bundleMergeSha)}</code></pre>`);
+  out.push(`</section>`);
+  return out.join("\n");
+}
+
+function refused(l: NightLedger): string {
+  const items: string[] = [];
+  for (const f of l.findings.filter((x) => x.status === "refused")) {
+    const sel = rowOf(l, f.findingId);
+    const why = f.reason ?? f.verifier?.reasons[0] ?? "no reason recorded";
+    items.push(`<li>${escapeHtml(sel?.rule ?? f.findingId)} ${escapeHtml(sel?.file ?? "")}: ${escapeHtml(why)}</li>`);
+  }
+  for (const s of l.skipped) items.push(`<li>Skipped ${escapeHtml(s.issueKeys.join(", "))}: ${escapeHtml(s.reason)}</li>`);
+  const body = items.length === 0 ? "<p>Nothing refused.</p>" : `<ul>\n${items.join("\n")}\n</ul>`;
+  return `<section id="refused">\n<h2>Refused and why</h2>\n${body}\n</section>`;
+}
+
+function gateHistory(l: NightLedger): string {
+  const items: string[] = [];
+  for (const f of l.findings) {
+    const firstErr = f.gates.findIndex((g) => g.status === "ERROR");
+    if (firstErr < 0 || !f.gates.slice(firstErr).some((g) => g.status === "OK")) continue;
+    const attempts = f.gates.map((g) => `attempt ${g.attempt} ${g.status}${g.analysisUrl ? ` (${link(g.analysisUrl, "analysis")})` : ""}`);
+    items.push(`<li>${escapeHtml(f.findingId)}: blocked then fixed. ${attempts.join(", ")}</li>`);
+  }
+  const body = items.length === 0 ? "<p>No gate blocked a fix tonight.</p>" : `<ul>\n${items.join("\n")}\n</ul>`;
+  return `<section id="gate-history">\n<h2>Gate history</h2>\n${body}\n</section>`;
+}
+
+function honest(l: NightLedger, extras: ReportExtras): string {
+  const merged = count(l, "merged");
+  const auditor = l.auditorSource === "fallback" ? "deterministic fallback" : "model";
+  const items = [
+    `Selected: ${l.selected.length}`,
+    `Merged: ${merged}`,
+    `Refused: ${count(l, "refused")}`,
+    `Needs you: ${count(l, "needs_you")}`,
+    `Pending: ${count(l, "pending")}`,
+    `Skipped: ${l.skipped.length}`,
+    `Auditor source: ${auditor}`,
+    `Cost per merged finding: ${merged > 0 ? usd(totalUsd(l) / merged) : "n/a (nothing merged)"}`,
+  ];
+  if (extras.effectsCount !== undefined) items.push(`Effects recorded: ${extras.effectsCount}`);
+  for (const c of l.crashes ?? []) {
+    items.push(`Power cut at ${hhmm(c.at)}. Picked up from step ${escapeHtml(c.step)} at ${hhmm(c.resumedAt)}. Nothing charged twice.`);
+  }
+  const lis = items.map((t) => `<li>${t.startsWith("Power") ? t : escapeHtml(t)}</li>`);
+  return `<section id="numbers">\n<h2>Honest numbers</h2>\n<ul>\n${lis.join("\n")}\n</ul>\n</section>`;
+}
+
+function footer(l: NightLedger, extras: ReportExtras): string {
+  const logPath = extras.logPath ?? `runs/${l.nightId}/night-shift.log`;
+  const off = l.endedAt ? `Night auditor off shift ${hhmm(l.endedAt)}.` : "Night auditor still on shift.";
+  const made = extras.now ? ` Generated ${escapeHtml(extras.now)}.` : "";
+  return `<footer id="footer">\n<p>Audit log: <code>${escapeHtml(logPath)}</code></p>\n<p>${escapeHtml(off)}${made}</p>\n</footer>`;
+}
+
+const CSS =
+  "body{font-family:system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem;line-height:1.5;color:#1b1b1b}" +
+  "h1{margin-bottom:.2rem}.verdict{font-size:1.25rem;font-weight:600}section,header,footer{margin:1.5rem 0}" +
+  "code,pre{background:#f1f1f1;padding:.1rem .3rem;border-radius:4px;overflow-x:auto}pre{padding:.6rem}" +
+  ".tag{font-size:.7rem;background:#e4ecf7;border-radius:3px;padding:0 .3rem}li{margin:.3rem 0}";
+
+export function renderReport(l: NightLedger, extras: ReportExtras = {}): string {
+  const body = [header(l), notes(extras.prose), needsYou(l), reconciled(l), refused(l), gateHistory(l), honest(l, extras), footer(l, extras)];
+  return [
+    "<!DOCTYPE html>",
+    `<html lang="en">`,
+    "<head>",
+    `<meta charset="utf-8">`,
+    `<meta name="viewport" content="width=device-width, initial-scale=1">`,
+    `<title>Night audit for ${escapeHtml(l.day)}</title>`,
+    `<style>${CSS}</style>`,
+    "</head>",
+    "<body>",
+    body.filter(Boolean).join("\n"),
+    "</body>",
+    "</html>",
+    "",
+  ].join("\n");
+}
+
+// Short text for ntfy, always under 600 chars.
+export function summaryLine(l: NightLedger, reportUrl?: string): string {
+  const top = l.findings.find((f) => f.status === "needs_you");
+  const parts = [
+    verdict(l),
+    `Merged ${count(l, "merged")}, needs you ${count(l, "needs_you")}, refused ${count(l, "refused")}.`,
+    `Cost ${usd(totalUsd(l))}.`,
+  ];
+  if (top) parts.push(`Top: ${top.reason ?? top.findingId}.`);
+  if (reportUrl) parts.push(reportUrl);
+  const text = parts.join(" ");
+  return text.length < 600 ? text : text.slice(0, 596) + "...";
+}
+
+export function writeReport(l: NightLedger, outDir = "reports", extras: ReportExtras = {}): string {
+  const path = join(outDir, `${l.day}.html`);
+  writeAtomic(path, renderReport(l, extras));
+  return path;
+}
+
+export function loadLedger(nightId: string): NightLedger | undefined {
+  return readJson<NightLedger>(join(runsDir(nightId), "ledger.json"));
+}

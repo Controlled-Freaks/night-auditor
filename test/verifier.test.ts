@@ -1,0 +1,117 @@
+import { scriptedModel } from "@future-agi/omega-core/testing";
+import { describe, expect, it } from "vitest";
+import type { SelectedFinding } from "../src/agents/auditor.js";
+import { claimMismatches, preCheck, runVerifier, verifierAgent, type VerifierInput } from "../src/agents/verifier.js";
+
+const finding: SelectedFinding = {
+  findingId: "f-1234567890",
+  issueKeys: ["K1"],
+  file: "src/a.ts",
+  lines: [10, 12],
+  rule: "js:S1",
+  why: "w",
+  fixHint: "h",
+  risk: "low",
+};
+
+const header = "diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,3 +1,3 @@\n";
+const body = (n: number) => Array.from({ length: n }, (_, i) => (i % 2 ? `-old${i}` : `+new${i}`)).join("\n");
+
+const input = (over: Partial<VerifierInput> = {}): VerifierInput => ({
+  finding,
+  diff: header + body(4),
+  claim: "Fixed the null check in src/a.ts",
+  checks: { testsPassed: true, testSummary: "12 passed" },
+  ...over,
+});
+
+const model = (turn: unknown) => scriptedModel({ id: "na-opus", turns: [turn as string] });
+const pass = JSON.stringify({ verdict: "pass", reasons: ["ok"], claimMismatches: [] });
+
+describe("verifierAgent", () => {
+  it("names the opus provider id", () => {
+    expect(verifierAgent).toMatchObject({ name: "verifier", model: "na-opus" });
+  });
+});
+
+describe("preCheck", () => {
+  it("passes a clean input", () => {
+    expect(preCheck(input())).toBeNull();
+  });
+
+  it("rejects an empty or whitespace diff", () => {
+    for (const diff of ["", "  \n\t\n"]) {
+      expect(preCheck(input({ diff }))?.reasons).toContain("empty diff");
+    }
+  });
+
+  it("handles the 50 line boundary and ignores file headers", () => {
+    expect(preCheck(input({ diff: header + body(50) }))).toBeNull();
+    const r = preCheck(input({ diff: header + body(51) }));
+    expect(r?.verdict).toBe("reject");
+    expect(r?.reasons).toContain("diff over 50 changed lines");
+  });
+
+  it("rejects when tests failed", () => {
+    const r = preCheck(input({ checks: { testsPassed: false, testSummary: "1 failed" } }));
+    expect(r).toMatchObject({ verdict: "reject", reasons: ["tests failed"] });
+  });
+
+  it("collects several reasons and claim mismatches on a reject", () => {
+    const r = preCheck(input({ diff: "", claim: "edited src/gone.ts", checks: { testsPassed: false, testSummary: "" } }));
+    expect(r?.reasons).toEqual(["empty diff", "tests failed"]);
+    expect(r?.claimMismatches).toHaveLength(1);
+  });
+});
+
+describe("claimMismatches", () => {
+  it("flags files named in the claim but absent from the diff headers", () => {
+    const m = claimMismatches(header + body(2), "Changed src/a.ts and src/other.ts, plus lib/x.json");
+    expect(m).toEqual([
+      "claim names src/other.ts but the diff does not touch it",
+      "claim names lib/x.json but the diff does not touch it",
+    ]);
+  });
+
+  it("accepts a bare file name that matches a diff path, and finds none when files agree", () => {
+    expect(claimMismatches(header + body(2), "touched a.ts")).toEqual([]);
+    expect(claimMismatches(header + body(2), "no files here, version 1.2")).toEqual([]);
+  });
+});
+
+describe("runVerifier", () => {
+  it("returns the model's pass", async () => {
+    const m = model(pass);
+    const out = await runVerifier(input(), m);
+    expect(out).toEqual({ verdict: "pass", reasons: ["ok"], claimMismatches: [] });
+    expect(m.calls).toBe(1);
+  });
+
+  it("sends only finding, diff, claim and checks", async () => {
+    const m = model(pass);
+    await runVerifier(input({ checks: { testsPassed: true, testSummary: "s", mutation: "80%", reruns: "50/50" } }), m);
+    const user = m.requests[0]!.messages.find((x) => x.role === "user")!;
+    expect(Object.keys(JSON.parse(user.content as string) as object)).toEqual(["finding", "diff", "claim", "checks"]);
+  });
+
+  it("adds deterministic claim mismatches to a model pass", async () => {
+    const out = await runVerifier(input({ claim: "fixed src/a.ts and src/b.ts" }), model(pass));
+    expect(out.verdict).toBe("pass");
+    expect(out.claimMismatches).toEqual(["claim names src/b.ts but the diff does not touch it"]);
+  });
+
+  it("rejects on invalid model output, wrong shape or provider error (fail closed)", async () => {
+    const bad = ["nope", JSON.stringify({ verdict: "maybe", reasons: [], claimMismatches: [] }), JSON.stringify({ verdict: "pass" }), new Error("boom")];
+    for (const turn of bad) {
+      const out = await runVerifier(input(), model(turn));
+      expect(out).toEqual({ verdict: "reject", reasons: ["verifier output invalid"], claimMismatches: [] });
+    }
+  });
+
+  it("never calls the provider when the pre-check rejects", async () => {
+    const m = model(pass);
+    const out = await runVerifier(input({ diff: "" }), m);
+    expect(out.verdict).toBe("reject");
+    expect(m.calls).toBe(0);
+  });
+});
