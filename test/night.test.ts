@@ -138,6 +138,29 @@ function testStepDeps(dir: string, requestTests = true) {
   return { deps, calls };
 }
 
+describe("dependency install in the worktree step", () => {
+  it("installs before fix and local_checks reuses the marker", async () => {
+    const dir = setup();
+    const { deps, calls } = testStepDeps(dir);
+    deps.cfg.checks!.install = "fake-install";
+    expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
+    expect(calls.filter((c) => c === "fake-install")).toHaveLength(2);
+    for (const f of ledger(dir).findings) expect(existsSync(join(dir, "wt", f.K, ".na-installed"))).toBe(true);
+  }, 120_000);
+
+  it("sends the finding to needs_you before fix when the install fails", async () => {
+    const dir = setup();
+    const { deps } = testStepDeps(dir);
+    deps.cfg.checks!.install = "fake-install";
+    const exec = deps.checkExec!;
+    deps.checkExec = async (cmd, o) => (cmd === "fake-install" ? { code: 1, out: "ERR_NO_NETWORK", timedOut: false } : exec(cmd, o));
+    expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
+    for (const f of ledger(dir).findings) expect(f).toMatchObject({ status: "needs_you", reason: "dependency install failed" });
+    expect(effects(dir).some((e) => e.effect === "tirion")).toBe(false);
+    expect(readFileSync(join(dir, "runs", NIGHT, "night.log"), "utf8")).toContain("ERR_NO_NETWORK");
+  }, 120_000);
+});
+
 describe("test-writing step", () => {
   it("asks Tirion for a test when mutants survive, commits it and records before and after", async () => {
     const dir = setup();

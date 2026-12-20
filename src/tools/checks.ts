@@ -208,6 +208,23 @@ async function runMutation(wt: string, cfg: ChecksConfig, changed: ChangedLines,
   }
 }
 
+export interface InstallResult {
+  ok: boolean;
+  code: number;
+  tail: string;
+}
+
+// Runs checks.install once per worktree (marker file makes later calls a no-op).
+export async function ensureInstalled(wt: string, cfg: ChecksConfig | undefined, exec: CheckExec = defaultExec): Promise<InstallResult> {
+  if (cfg) await hideFromGit(wt);
+  const marker = join(wt, MARKER);
+  if (!cfg?.install || existsSync(marker)) return { ok: true, code: 0, tail: "" };
+  const r = await exec(cfg.install, { cwd: wt, timeoutMs: INSTALL_MS });
+  if (r.code !== 0) return { ok: false, code: r.code, tail: tail(r.out) };
+  writeFileSync(marker, new Date().toISOString());
+  return { ok: true, code: 0, tail: "" };
+}
+
 // Target repo checks: install once, tests, reruns of new tests, mutation on changed lines.
 // Tooling problems become skips, never a thrown error; only failing tests set passed false.
 export async function localChecks(wt: string, baseSha: string, testCmd?: string, o: ChecksOpts = {}): Promise<ChecksResult> {
@@ -218,13 +235,8 @@ export async function localChecks(wt: string, baseSha: string, testCmd?: string,
   const blocked = (reason: string, out = "") => assemble(noTests(cmd, reason, out), noReruns(reason), noMutation(reason));
   if (!cmd) return blocked("no test command");
 
-  if (cfg) await hideFromGit(wt);
-  const marker = join(wt, MARKER);
-  if (cfg?.install && !existsSync(marker)) {
-    const r = await exec(cfg.install, { cwd: wt, timeoutMs: INSTALL_MS });
-    if (r.code !== 0) return blocked(`install failed (exit ${r.code})`, tail(r.out));
-    writeFileSync(marker, new Date().toISOString());
-  }
+  const inst = await ensureInstalled(wt, cfg, exec);
+  if (!inst.ok) return blocked(`install failed (exit ${inst.code})`, inst.tail);
 
   const t0 = Date.now();
   const r = await exec(cmd, { cwd: wt, timeoutMs: TEST_MS });

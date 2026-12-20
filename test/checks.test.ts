@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ChecksConfig } from "../src/runtime/config.js";
-import { ledgerFields, localChecks, parseMutationReport, parseVitestSummary, survivorsOf, type CheckExec, type ExecResult } from "../src/tools/checks.js";
+import { ensureInstalled, ledgerFields, localChecks, parseMutationReport, parseVitestSummary, survivorsOf, type CheckExec, type ExecResult } from "../src/tools/checks.js";
 import type { ChangedLines } from "../src/tools/git.js";
 import { tmpDir } from "./helpers.js";
 
@@ -68,6 +68,23 @@ describe("localChecks install", () => {
     expect(r).toMatchObject({ ran: false, passed: true, skipped: "install failed (exit 1)" });
     expect(r.reruns.skipped).toBe(true);
     expect(r.mutation.skipped).toBe(true);
+    expect(existsSync(join(dir, ".na-installed"))).toBe(false);
+  });
+});
+
+describe("ensureInstalled", () => {
+  it("runs the install once, then is a no-op through the marker", async () => {
+    const dir = wtDir();
+    const f = fake([]);
+    expect(await ensureInstalled(dir, cfg, f.exec)).toMatchObject({ ok: true });
+    expect(await ensureInstalled(dir, cfg, f.exec)).toMatchObject({ ok: true });
+    expect(f.calls).toEqual(["pnpm install"]);
+  });
+
+  it("reports the failure with its output tail and writes no marker", async () => {
+    const dir = wtDir();
+    const r = await ensureInstalled(dir, cfg, fake([[/install/, fail(3, "ERR")]]).exec);
+    expect(r).toEqual({ ok: false, code: 3, tail: "ERR" });
     expect(existsSync(join(dir, ".na-installed"))).toBe(false);
   });
 });

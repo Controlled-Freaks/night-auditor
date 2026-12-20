@@ -9,7 +9,7 @@ import { runsDir, writeAtomic } from "../runtime/fsx.js";
 import { log } from "../runtime/log.js";
 import { branchOf, changedLines, commitIfChanged, diffStat, ensureWorktree, keyOf, pushBranch } from "../tools/git.js";
 import { ensurePr, mergeIfGreen } from "../tools/github.js";
-import { isTestFile, ledgerFields, localChecks, type ChecksResult, type MutationPart, type Survivor } from "../tools/checks.js";
+import { ensureInstalled, isTestFile, ledgerFields, localChecks, type ChecksResult, type MutationPart, type Survivor } from "../tools/checks.js";
 import { loadLedger } from "../tools/report.js";
 import { runTirion, sumNightTirionCost, TirionRetryableError, type TirionRunResult } from "../tools/tirion.js";
 import { mkTool, type FindingInput, type NightDeps } from "./deps.js";
@@ -332,6 +332,12 @@ export function buildFindingWorkflow(d: NightDeps): OmegaWorkflow {
   const worktree = stepTool("worktree", async (a) => {
     const c = ctxOf(a);
     const w = await ensureWorktree({ repoDir: d.cfg.forkDir, wtRoot: d.cfg.wtRoot, nightId: c.nightId, findingId: c.finding.findingId, baselineSha: c.baseSha });
+    // Install before fix so Tirion has node_modules and never needs the network.
+    const inst = await ensureInstalled(w.path, d.cfg.checks, d.checkExec);
+    if (!inst.ok) {
+      log("install_failed", { key: keyFor(c), code: inst.code, tail: inst.tail }, c.nightId);
+      return { status: "needs_you", reason: "dependency install failed", tail: inst.tail };
+    }
     return { status: "ok", path: w.path, branch: w.branch };
   });
   const checks = stepTool("local_checks", async (a) => {
