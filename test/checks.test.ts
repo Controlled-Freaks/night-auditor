@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ChecksConfig } from "../src/runtime/config.js";
-import { ledgerFields, localChecks, parseMutationReport, type CheckExec, type ExecResult } from "../src/tools/checks.js";
+import { ledgerFields, localChecks, parseMutationReport, parseVitestSummary, survivorsOf, type CheckExec, type ExecResult } from "../src/tools/checks.js";
 import type { ChangedLines } from "../src/tools/git.js";
 import { tmpDir } from "./helpers.js";
 
@@ -171,6 +172,50 @@ describe("parseMutationReport", () => {
     expect(parseMutationReport({ files: {} }).score).toBeNull();
     expect(() => parseMutationReport({})).toThrow();
     expect(() => parseMutationReport(null)).toThrow();
+  });
+});
+
+describe("mutation config and survivors", () => {
+  it("writes the Stryker config and passes it as {config}", async () => {
+    const dir = wtDir();
+    const c = { ...cfg, mutation: { ...cfg.mutation, command: "stryker run {config} --mutate {mutate}" } };
+    const f = fake([[/stryker/, () => (report(dir, fixture), ok())]]);
+    await localChecks(dir, "abc", undefined, { cfg: c, exec: f.exec, changed });
+    expect(f.calls.find((x) => x.startsWith("stryker"))).toBe("stryker run '.stryker-na.json' --mutate 'src/a.js:3-5,src/a.js:9-9'");
+    expect(JSON.parse(readFileSync(join(dir, ".stryker-na.json"), "utf8"))).toEqual({ disableTypeChecks: false, warnings: { preprocessorErrors: false } });
+  });
+
+  it("lists surviving mutants with line, mutator and replacement", async () => {
+    const dir = wtDir();
+    const body = { files: { "src/a.js": { mutants: [{ status: "Killed" }, { status: "Survived", mutatorName: "ConditionalExpression", replacement: "true", location: { start: { line: 4, column: 1 } } }] } } };
+    const r = await localChecks(dir, "abc", undefined, { cfg, exec: fake([[/stryker/, () => (report(dir, body), ok())]]).exec, changed });
+    expect(r.mutation.survivors).toEqual([{ file: "src/a.js", line: 4, mutator: "ConditionalExpression", replacement: "true" }]);
+    expect(survivorsOf(body)).toHaveLength(1);
+    expect(survivorsOf(null)).toEqual([]);
+  });
+
+  it("keeps the config and tool output out of git", async () => {
+    const dir = wtDir();
+    execFileSync("git", ["init", "-q"], { cwd: dir });
+    await localChecks(dir, "abc", undefined, { cfg, exec: fake([]).exec, changed: noTests });
+    const ex = readFileSync(join(dir, ".git", "info", "exclude"), "utf8");
+    for (const x of [".stryker-tmp/", "reports/mutation/", ".stryker-na.json"]) expect(ex.split("\n")).toContain(x);
+  });
+});
+
+describe("parseVitestSummary", () => {
+  it("reads passed, failed, skipped and total", () => {
+    expect(parseVitestSummary(" Test Files  57 passed (58)\n      Tests  9259 passed | 166 skipped (9425)\n")).toEqual({ passed: 9259, failed: 0, skipped: 166, total: 9425 });
+    expect(parseVitestSummary("      Tests  3 failed | 9256 passed (9425)")).toEqual({ passed: 9256, failed: 3, skipped: 0, total: 9425 });
+    expect(parseVitestSummary(" Test Files  57 passed (58)\n      Tests  12 passed (12)")).toEqual({ passed: 12, failed: 0, skipped: 0, total: 12 });
+    expect(parseVitestSummary("no summary here")).toBeNull();
+  });
+
+  it("puts the counts on the tests part and in the ledger fields", async () => {
+    const f = fake([[/--changed/, ok("      Tests  3 failed | 9256 passed | 4 skipped (9425)")]]);
+    const r = await localChecks(wtDir(), "abc", undefined, { cfg, exec: f.exec, changed: noTests });
+    expect(r.tests.counts).toEqual({ passed: 9256, failed: 3, skipped: 4, total: 9425 });
+    expect(ledgerFields(r).tests).toEqual({ passed: 9256, total: 9425, added: 0 });
   });
 });
 

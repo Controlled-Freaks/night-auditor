@@ -19,7 +19,8 @@
     "mutation": {
       "enabled": true,
       "timeoutS": 1200,
-      "command": "npx --yes -p @stryker-mutator/core@9 -p @stryker-mutator/vitest-runner@9 stryker run --testRunner vitest --mutate {mutate} --reporters json,clear-text --concurrency 2 --tempDirName .stryker-tmp"
+      "requestTests": true,
+      "command": "npx --yes -p @stryker-mutator/core@9 -p @stryker-mutator/vitest-runner@9 stryker run {config} --testRunner vitest --mutate {mutate} --reporters json,clear-text --concurrency 2 --tempDirName .stryker-tmp"
     }
   }
 }

@@ -82,6 +82,19 @@ describe("renderReport", () => {
     expect(renderReport(base(), { logPath: "x/y.log" })).toContain("x/y.log");
   });
 
+  it("shows the preflight table and the before and after mutants", () => {
+    const l = base();
+    l.preflight = [{ name: "jq", ok: true, detail: "jq-1.7" }, { name: "SONAR_TOKEN", ok: false, detail: "not set" }];
+    l.findings[0]!.mutation = { killed: 3, total: 4, before: { killed: 1, total: 4 }, after: { killed: 3, total: 4 } };
+    l.findings[0]!.testStep = "test step added a test";
+    const out = renderReport(l);
+    expect(out).toContain("<tr><td>jq</td><td>ok</td><td>jq-1.7</td></tr>");
+    expect(out).toContain("<tr><td>SONAR_TOKEN</td><td>MISSING</td><td>not set</td></tr>");
+    expect(out.indexOf("Preflight")).toBeGreaterThan(out.indexOf("Honest numbers"));
+    expect(out).toContain("mutants killed 3/4 (before tests 1/4)");
+    expect(html).not.toContain("Preflight");
+  });
+
   it("renders notes with fact tags", () => {
     const prose = { sections: [{ name: "summary", sentences: [{ text: "One merged.", factIds: ["F1", "cost"] }] }] };
     const out = renderReport(base(), { prose, effectsCount: 4, now: "2026-12-21T06:00:00Z" });

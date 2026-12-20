@@ -10,6 +10,7 @@ import { bootId, log, startHeartbeat } from "./runtime/log.js";
 import { reapStale } from "./runtime/reaper.js";
 import { isFinished, runNight } from "./runtime/runner.js";
 import { listActiveDays } from "./tools/intake.js";
+import { preflight } from "./tools/preflight.js";
 import { sonarClient } from "./tools/sonar.js";
 import { sumNightTirionCost } from "./tools/tirion.js";
 import type { NightDeps, NightInput } from "./workflows/deps.js";
@@ -96,6 +97,8 @@ export async function main(argv: string[]): Promise<number> {
   await reapStale(pidDir);
 
   const deps = fakesDir ? await fakeDeps(fakesDir) : realDeps(args);
+  deps.preflight = await preflight();
+  log("preflight", { rows: deps.preflight });
   if (args.findingsFile) deps.findingsFile = resolve(args.findingsFile);
   const cfg = deps.cfg;
   const dbPath = fakesDir ? join(fakesDir, "omega.sqlite") : undefined;

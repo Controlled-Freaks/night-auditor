@@ -36,8 +36,10 @@ writeFileSync(statePath, JSON.stringify(state));
 await new Promise((r) => setTimeout(r, Number(process.env.FAKE_TIRION_SLEEP_MS ?? 3000)));
 
 const cwd = resolve(opts["-C"] ?? ".");
-const rel = process.env.FAKE_TIRION_FILE ?? prompt.match(/[\w./-]+\.[A-Za-z]{1,4}\b/)?.[0];
-const marker = `// night-auditor fake fix ${label}`;
+// The test-writing prompt asks for a test; FAKE_TIRION_TEST_FILE picks the file (a source file simulates a bad run).
+const testMode = prompt.includes("kills the surviving mutants");
+const rel = testMode ? (process.env.FAKE_TIRION_TEST_FILE ?? "src/fake-kill.test.js") : (process.env.FAKE_TIRION_FILE ?? prompt.match(/[\w./-]+\.[A-Za-z]{1,4}\b/)?.[0]);
+const marker = `// night-auditor fake ${testMode ? "test" : "fix"} ${label}`;
 if (rel) {
   const file = resolve(cwd, rel);
   const body = existsSync(file) ? readFileSync(file, "utf8") : "";

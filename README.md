@@ -15,6 +15,7 @@ It runs as an Omega workflow with a durable tool journal and check-before-act si
 7. fix: Tirion headless edits the worktree.
 8. commit_push: commit with a key trailer and push the branch.
 9. local_checks: install, run tests, rerun the new tests 50 times, run Stryker on the changed lines.
+   write_tests: if mutants survived and the diff adds no test, Tirion gets one more run in the same session to write the smallest test that kills them (`checks.mutation.requestTests`, default true). The test is committed on its own, checks run again, and the report shows mutants killed before and after. If Tirion touches a non-test file the step is discarded.
 10. verifier: an Opus model reads the diff and the test evidence and accepts or rejects.
 11. open_pr: open a PR from the fix branch into the night bundle branch.
 12. gate: wait for the Sonar scan on the head SHA and read the quality gate.
@@ -43,12 +44,27 @@ Each round kills the runner at a random step, restarts it, and checks that no ef
 
 ## Quick start on a clean machine
 
-Prerequisites: Node >= 22.18, pnpm, git, gh (logged in), jq, and Tirion. Set up Tirion with `tirion config init --local`, then add this model profile block:
+Prerequisites: Node >= 22.18, pnpm, git, gh (logged in), jq, and Tirion. Log Tirion in first.
+
+Tirion model profiles go in your USER settings, `~/.tirion/config/user-settings.toml`, not in a project file, because every finding worktree is a new Tirion workspace and would not see a per-workspace config. Add:
 
 ```
-na-build   = claude-sonnet-5-5
-na-utility = claude-haiku-5-5
-routing    = off
+[model_profiles.na-build]
+provider_profile = "anthropic"
+base_model = "claude-sonnet-5-5"
+
+[model_profiles.na-utility]
+provider_profile = "anthropic"
+base_model = "claude-haiku-5-5"
+
+[roles]
+build = "na-build"
+plan = "na-build"
+ask = "na-utility"
+utility = "na-utility"
+
+[routing]
+enabled = false
 ```
 
 Then:
@@ -57,7 +73,12 @@ Then:
 cp .env.example .env          # fill in NA_ANTHROPIC_KEY, SONAR_TOKEN, GH_TOKEN, ...
 npm ci && npm run build
 git clone https://github.com/Controlled-Freaks/svelte .work/svelte
+(cd .work/svelte && pnpm install && pnpm exec playwright install chromium-headless-shell)
 ```
+
+The Playwright step is once per machine; the Svelte browser suite needs it.
+
+On every boot the runner checks its tools (node, pnpm, gh auth, jq, the Playwright headless shell, `SONAR_TOKEN`, `tirion vortex status`), logs a `preflight` line and shows the result as a table under "Honest numbers" in the report. A missing tool never stops the night.
 
 Free dry run with a fake Tirion on a past upstream day:
 

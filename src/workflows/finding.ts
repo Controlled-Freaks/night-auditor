@@ -9,7 +9,7 @@ import { runsDir, writeAtomic } from "../runtime/fsx.js";
 import { log } from "../runtime/log.js";
 import { branchOf, changedLines, commitIfChanged, diffStat, ensureWorktree, keyOf, pushBranch } from "../tools/git.js";
 import { ensurePr, mergeIfGreen } from "../tools/github.js";
-import { ledgerFields, localChecks, type ChecksResult } from "../tools/checks.js";
+import { isTestFile, ledgerFields, localChecks, type ChecksResult, type MutationPart, type Survivor } from "../tools/checks.js";
 import { loadLedger } from "../tools/report.js";
 import { runTirion, sumNightTirionCost, TirionRetryableError, type TirionRunResult } from "../tools/tirion.js";
 import { mkTool, type FindingInput, type NightDeps } from "./deps.js";
@@ -51,6 +51,94 @@ function refixPrompt(c: FindingInput, gate: JsonObject): string {
     .filter((x) => x.status === "ERROR")
     .map((x) => `${x.metricKey}=${x.actualValue}`);
   return `The quality gate failed on file ${c.finding.file} after your fix: ${bad.join(", ") || "no detail"}.\nFix what the gate flags. Do not commit.`;
+}
+
+function testPrompt(survivors: Survivor[]): string {
+  const lines = survivors.map((s) => `- ${s.file}:${s.line} ${s.mutator} -> ${s.replacement}`);
+  return [
+    "Mutation testing left these mutants of your fix alive:",
+    ...lines,
+    "Write the smallest vitest test, in the package's existing test layout, that kills the surviving mutants.",
+    "Change test files only, no source files. Do not commit.",
+  ].join("\n");
+}
+
+const mutEvidence = (m?: MutationPart) =>
+  m?.ran ? { killed: m.killed, survived: m.survived, noCoverage: m.noCoverage, timeout: m.timeout, score: m.score } : undefined;
+
+async function discard(wt: string): Promise<void> {
+  await git(wt, ["checkout", "--", "."]);
+  await git(wt, ["clean", "-fdq"]);
+}
+
+// One more Tirion run in the fix session when mutants survived and the diff has no test; best effort.
+function testsTool(d: NightDeps) {
+  return stepTool("write_tests", async (a) => {
+    const c = ctxOf(a);
+    const before = a.checks as ChecksResult;
+    const wt = wtPath(d, c);
+    const K = keyFor(c);
+    const Kt = `${K}.t`;
+    const fixCost = Number(a.fixCost ?? 0);
+    const note = (text: string) => {
+      log("tests_step", { key: K, note: text }, c.nightId);
+      patchFinding(c.nightId, c.finding.findingId, { testStep: text });
+    };
+    const head = async (): Promise<string> => (await git(wt, ["rev-parse", "HEAD"])).trim();
+    const skip = async (text?: string, costUsd = 0): Promise<Out> => {
+      if (text) note(text);
+      return { status: "ok", checks: before, before: before.mutation, tested: false, costUsd, sha: await head() };
+    };
+    const cfg = d.cfg.checks;
+    const committed = (await git(wt, ["log", "--grep", `Night-Auditor-Key: ${Kt}`, "--fixed-strings", "--format=%H", "HEAD"])).trim() !== "";
+    let cost = 0;
+    if (committed) {
+      const f = loadLedger(c.nightId)?.findings.find((x) => x.findingId === c.finding.findingId);
+      cost = Math.max(0, (f?.costUsd ?? 0) - fixCost);
+    } else {
+      const m = before.mutation;
+      if (!cfg || cfg.mutation?.requestTests === false || !before.passed || !m?.ran || m.survived === 0) return await skip();
+      if ((await changedLines(wt, c.baseSha)).files.some((f) => isTestFile(f.file))) return await skip();
+      if (sumNightTirionCost(runsDir(), c.nightId) >= d.cfg.tirionNightUsd || omegaSpendUsd() >= d.cfg.omegaMaxRunUsd) {
+        log("budget", { reason: "test step", key: K }, c.nightId);
+        return await skip("test step skipped: budget reached");
+      }
+      let r: TirionRunResult;
+      try {
+        r = await runTirion({
+          K, nightId: c.nightId, attempt: 2, worktree: wt, prompt: testPrompt(m.survivors ?? []), runsDir: runsDir(),
+          pidDir: join(runsDir(), "pids"), timeoutS: d.cfg.tirionTimeoutS, maxRequests: d.cfg.tirionMaxRequests, fake: d.fake,
+        });
+      } catch (err) {
+        await discard(wt);
+        return await skip(`test step failed: ${(err as Error).message}`);
+      }
+      cost = r.costUsd;
+      patchFinding(c.nightId, c.finding.findingId, { costUsd: fixCost + cost });
+      if (r.status !== "ok") {
+        await discard(wt);
+        return await skip(`test step ${r.reason ?? r.status}, discarded`, cost);
+      }
+      const dirty = (await git(wt, ["status", "--porcelain", "--untracked-files=all"])).split("\n").filter(Boolean).map((l) => l.slice(3));
+      if (dirty.some((p) => !isTestFile(p))) {
+        await discard(wt);
+        return await skip("test step changed source, discarded", cost);
+      }
+      const message = `test(${c.finding.rule}): ${c.finding.file}\n\nKill surviving mutants`;
+      if (!(await commitIfChanged({ wt, K: Kt, message }))) return await skip("test step made no changes", cost);
+      await pushBranch({ wt, K: Kt, branch: branchOf(c.nightId, c.finding.findingId) });
+    }
+    const after = await localChecks(wt, c.baseSha, d.testCmd, { cfg, exec: d.checkExec });
+    writeAtomic(join(runsDir(c.nightId), "checks", `${Kt}.json`), JSON.stringify(after, null, 2));
+    const b = ledgerFields(before).mutation;
+    const f = ledgerFields(after);
+    patchFinding(c.nightId, c.finding.findingId, {
+      ...f,
+      ...(b && f.mutation ? { mutation: { ...f.mutation, before: b, after: f.mutation } } : {}),
+      testStep: "test step added a test",
+    });
+    return { status: "ok", checks: after, before: before.mutation, tested: true, costUsd: cost, sha: await head() };
+  });
 }
 
 function tirionOut(r: TirionRunResult): Out {
@@ -139,7 +227,7 @@ function tirionTool(d: NightDeps, name: "fix" | "refix") {
       maxRequests: d.cfg.tirionMaxRequests,
       fake: d.fake,
     });
-    const before = name === "fix" ? 0 : Number(a.fixCost ?? 0);
+    const before = name === "fix" ? 0 : Number(a.fixCost ?? 0) + Number(a.testCost ?? 0);
     patchFinding(c.nightId, c.finding.findingId, { costUsd: before + r.costUsd });
     return tirionOut(r);
   });
@@ -218,7 +306,7 @@ export function buildFindingWorkflow(d: NightDeps): OmegaWorkflow {
   });
   const checks = stepTool("local_checks", async (a) => {
     const c = ctxOf(a);
-    const r = await localChecks(wtPath(d, c), c.baseSha, d.testCmd, { cfg: d.cfg.checks });
+    const r = await localChecks(wtPath(d, c), c.baseSha, d.testCmd, { cfg: d.cfg.checks, exec: d.checkExec });
     writeAtomic(join(runsDir(c.nightId), "checks", `${keyFor(c)}.json`), JSON.stringify(r, null, 2));
     patchFinding(c.nightId, c.finding.findingId, ledgerFields(r));
     return { status: "ok", checks: r };
@@ -233,13 +321,12 @@ export function buildFindingWorkflow(d: NightDeps): OmegaWorkflow {
     const summary = !checks ? "no checks result" : checks.skipped ? `skipped: ${checks.skipped}` : checks.tail;
     const evidence = {
       reruns: checks?.reruns?.ran ? { runs: checks.reruns.runs, failures: checks.reruns.failures, flaky: checks.reruns.flaky } : undefined,
-      mutation: checks?.mutation?.ran
-        ? { killed: checks.mutation.killed, survived: checks.mutation.survived, noCoverage: checks.mutation.noCoverage, timeout: checks.mutation.timeout, score: checks.mutation.score }
-        : undefined,
+      mutation: mutEvidence(checks?.mutation),
+      mutationBefore: a.tested === true ? mutEvidence(a.before as MutationPart | undefined) : undefined,
     };
     let v;
     try {
-      v = await runVerifier({ finding: c.finding, diff, claim, checks: { testsPassed: checks?.passed ?? false, testSummary: summary, reruns: evidence.reruns, mutation: evidence.mutation } }, d.opus);
+      v = await runVerifier({ finding: c.finding, diff, claim, checks: { testsPassed: checks?.passed ?? false, testSummary: summary, reruns: evidence.reruns, mutation: evidence.mutation, mutationBefore: evidence.mutationBefore } }, d.opus);
     } catch (err) {
       if (!isBudgetExceeded(err)) throw err;
       v = { verdict: "reject" as const, reasons: ["Omega budget exceeded before verification"], claimMismatches: [] };
@@ -276,12 +363,22 @@ export function buildFindingWorkflow(d: NightDeps): OmegaWorkflow {
     toolStep("fix", tirionTool(d, "fix"), { arguments: ctx, retry: { maxAttempts: 3, backoffMs: 30_000 }, ...toNeeds }),
     toolStep("commit_push", commitTool(d, "commit_push"), { arguments: ctx, ...toNeeds }),
     toolStep("local_checks", checks, { arguments: ctx, ...toNeeds }),
-    toolStep("verifier", verifier, { arguments: { ...ctx, checks: "{{nodes.local_checks.content.checks}}", fix: "{{nodes.fix.content}}" }, ...toNeeds }),
+    toolStep("write_tests", testsTool(d), { arguments: { ...ctx, checks: "{{nodes.local_checks.content.checks}}", fixCost: "{{nodes.fix.content.costUsd}}" }, ...toNeeds }),
+    toolStep("verifier", verifier, {
+      arguments: {
+        ...ctx,
+        checks: "{{nodes.write_tests.content.checks}}",
+        before: "{{nodes.write_tests.content.before}}",
+        tested: "{{nodes.write_tests.content.tested}}",
+        fix: "{{nodes.fix.content}}",
+      },
+      ...toNeeds,
+    }),
     toolStep("open_pr", openPr, { arguments: ctx, ...toNeeds }),
-    toolStep("gate", gateTool(d, "gate"), { arguments: prArgs("commit_push"), ...toNeeds }),
-    toolStep("merge", mergeTool(d, "merge"), { arguments: prArgs("commit_push"), ...toNeeds }),
+    toolStep("gate", gateTool(d, "gate"), { arguments: prArgs("write_tests"), ...toNeeds }),
+    toolStep("merge", mergeTool(d, "merge"), { arguments: prArgs("write_tests"), ...toNeeds }),
     toolStep("refix", tirionTool(d, "refix"), {
-      arguments: { ...ctx, gate: "{{nodes.gate.content}}", fixCost: "{{nodes.fix.content.costUsd}}" },
+      arguments: { ...ctx, gate: "{{nodes.gate.content}}", fixCost: "{{nodes.fix.content.costUsd}}", testCost: "{{nodes.write_tests.content.costUsd}}" },
       retry: { maxAttempts: 3, backoffMs: 30_000 },
       ...toNeeds,
     }),
@@ -298,7 +395,8 @@ export function buildFindingWorkflow(d: NightDeps): OmegaWorkflow {
     on("worktree", "ok", "fix"), on("worktree", "needs_you", "needs_you"),
     on("fix", "ok", "commit_push"), on("fix", "refused", "refuse"), on("fix", "needs_you", "needs_you"),
     on("commit_push", "ok", "local_checks"), on("commit_push", "needs_you", "needs_you"),
-    on("local_checks", "ok", "verifier"), on("local_checks", "needs_you", "needs_you"),
+    on("local_checks", "ok", "write_tests"), on("local_checks", "needs_you", "needs_you"),
+    on("write_tests", "ok", "verifier"), on("write_tests", "needs_you", "needs_you"),
     on("verifier", "ok", "open_pr"), on("verifier", "refused", "refuse"),
     on("open_pr", "ok", "gate"), on("open_pr", "needs_you", "needs_you"),
     on("gate", "ok", "merge"), on("gate", "red", "refix"), on("gate", "needs_you", "needs_you"),

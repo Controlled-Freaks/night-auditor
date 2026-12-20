@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runNight } from "../src/runtime/runner.js";
@@ -23,6 +23,7 @@ function setup(sleepMs = 20): string {
   setEnv("FAKE_TIRION_STATE_DIR", join(dir, "fake-state"));
   setEnv("FAKE_TIRION_SLEEP_MS", String(sleepMs));
   delete process.env.FAKE_TIRION_FILE;
+  delete process.env.FAKE_TIRION_TEST_FILE;
   return dir;
 }
 
@@ -110,6 +111,78 @@ describe("night workflow end to end", () => {
     expect(l.findings.map((f) => f.status)).toEqual(["pending", "pending"]);
     expect(l.findings[0]!.reason).toContain("circuit breaker");
     expect(effects(dir).some((e) => e.effect === "tirion")).toBe(false);
+  }, 120_000);
+});
+
+// Scripted check commands: Stryker reports one survivor until the fake test file exists.
+function testStepDeps(dir: string, requestTests = true) {
+  const deps = makeDeps(dir, { world: makeWorld(dir) });
+  const calls: string[] = [];
+  deps.cfg.checks = {
+    install: "",
+    test: "vitest run",
+    rerunCount: 1,
+    rerunTimeoutS: 60,
+    mutation: { enabled: true, timeoutS: 60, command: "stryker {config} --mutate {mutate}", requestTests },
+  };
+  deps.checkExec = async (cmd, o) => {
+    calls.push(cmd);
+    if (cmd.startsWith("stryker")) {
+      const fixed = existsSync(join(o.cwd, "src", "fake-kill.test.js"));
+      const mutants = [{ status: "Killed" }, fixed ? { status: "Killed" } : { status: "Survived", mutatorName: "BooleanLiteral", replacement: "false", location: { start: { line: 2 } } }];
+      mkdirSync(join(o.cwd, "reports", "mutation"), { recursive: true });
+      writeFileSync(join(o.cwd, "reports", "mutation", "mutation.json"), JSON.stringify({ files: { "src/a.js": { mutants } } }));
+    }
+    return { code: 0, out: "      Tests  2 passed (2)", timedOut: false };
+  };
+  return { deps, calls };
+}
+
+describe("test-writing step", () => {
+  it("asks Tirion for a test when mutants survive, commits it and records before and after", async () => {
+    const dir = setup();
+    const { deps, calls } = testStepDeps(dir);
+    expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
+    const l = ledger(dir);
+    expect(l.findings.map((f) => f.status)).toEqual(["merged", "merged"]);
+    for (const f of l.findings) {
+      expect(f.mutation).toEqual({ killed: 2, total: 2, before: { killed: 1, total: 2 }, after: { killed: 2, total: 2 } });
+      expect(f.testStep).toBe("test step added a test");
+      const wt = join(dir, "wt", f.K);
+      expect(readFileSync(join(wt, "src", "fake-kill.test.js"), "utf8")).toContain(`fake test ${f.K}`);
+      const msgs = execFileSync("git", ["log", "--format=%B"], { cwd: wt }).toString();
+      expect(msgs).toContain(`Night-Auditor-Key: ${f.K}.t`);
+      expect(effects(dir).filter((e) => e.K === `${f.K}.t` && e.action === "did").map((e) => e.effect).sort()).toEqual(["commit", "push"]);
+      // the new test file is also rerun
+      expect(f.reruns).toEqual({ green: 1, total: 1 });
+    }
+    expect(calls.filter((c) => c.startsWith("stryker"))).toHaveLength(4);
+    expect(readFileSync(join(dir, "runs", NIGHT, "night.log"), "utf8")).not.toContain("changed source");
+  }, 120_000);
+
+  it("discards the test commit when Tirion touched a source file", async () => {
+    const dir = setup();
+    setEnv("FAKE_TIRION_TEST_FILE", "src/a.js");
+    const { deps, calls } = testStepDeps(dir);
+    expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
+    const l = ledger(dir);
+    for (const f of l.findings) {
+      expect(f.testStep).toBe("test step changed source, discarded");
+      expect(f.mutation).toEqual({ killed: 1, total: 2 });
+      const wt = join(dir, "wt", f.K);
+      expect(readFileSync(join(wt, "src", "a.js"), "utf8")).not.toContain("fake test");
+      expect(execFileSync("git", ["status", "--porcelain"], { cwd: wt }).toString().trim()).toBe("");
+      expect(effects(dir).some((e) => e.K === `${f.K}.t`)).toBe(false);
+    }
+    expect(calls.filter((c) => c.startsWith("stryker"))).toHaveLength(2);
+  }, 120_000);
+
+  it("does nothing when requestTests is false", async () => {
+    const dir = setup();
+    const { deps } = testStepDeps(dir, false);
+    expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
+    for (const f of ledger(dir).findings) expect(f.testStep).toBeUndefined();
+    expect(effects(dir).filter((e) => e.effect === "tirion" && e.action === "did")).toHaveLength(2);
   }, 120_000);
 });
 

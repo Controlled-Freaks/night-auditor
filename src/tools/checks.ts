@@ -11,6 +11,8 @@ const run = promisify(execFile);
 const TEST_MS = 600_000;
 const INSTALL_MS = 900_000;
 const MARKER = ".na-installed";
+const STRYKER_CFG = ".stryker-na.json";
+const MAX_SURVIVORS = 20;
 
 export interface ExecResult {
   code: number;
@@ -33,11 +35,24 @@ interface Part extends JsonObject {
   skipped: boolean;
   reason: string | null;
 }
+export interface TestCounts extends JsonObject {
+  passed: number;
+  failed: number;
+  skipped: number;
+  total: number;
+}
 export interface TestsPart extends Part {
   passed: boolean;
   durationMs: number;
   cmd: string | null;
   tail: string;
+  counts: TestCounts | null;
+}
+export interface Survivor extends JsonObject {
+  file: string;
+  line: number;
+  mutator: string;
+  replacement: string;
 }
 export interface RerunsPart extends Part {
   runs: number;
@@ -51,6 +66,7 @@ export interface MutationPart extends Part {
   noCoverage: number;
   timeout: number;
   score: number | null;
+  survivors: Survivor[];
 }
 export interface ChecksResult extends JsonObject {
   ran: boolean;
@@ -71,16 +87,16 @@ export interface ChecksOpts {
 
 const tail = (s: string, n = 2000): string => (s.length > n ? s.slice(-n) : s);
 const quote = (s: string): string => `'${s.replace(/'/g, "'\\''")}'`;
-const isTestFile = (f: string): boolean => /\.(test\.[cm]?[jt]sx?|spec\.[\w.]+)$/.test(f);
+export const isTestFile = (f: string): boolean => /\.(test\.[cm]?[jt]sx?|spec\.[\w.]+)$/.test(f);
 const isSource = (f: string): boolean => /\.[cm]?[jt]sx?$/.test(f) && !f.endsWith(".d.ts") && !isTestFile(f);
 
 const off = (reason: string) => ({ ran: false, skipped: true, reason });
 const on = { ran: true, skipped: false, reason: null };
 const noReruns = (reason: string): RerunsPart => ({ ...off(reason), runs: 0, failures: 0, flaky: false, files: [] });
-const noMutation = (reason: string): MutationPart => ({ ...off(reason), killed: 0, survived: 0, noCoverage: 0, timeout: 0, score: null });
+const noMutation = (reason: string): MutationPart => ({ ...off(reason), killed: 0, survived: 0, noCoverage: 0, timeout: 0, score: null, survivors: [] });
 
 function noTests(cmd: string | null, reason: string, out = ""): TestsPart {
-  return { ...off(reason), passed: true, durationMs: 0, cmd, tail: out };
+  return { ...off(reason), passed: true, durationMs: 0, cmd, tail: out, counts: null };
 }
 
 function assemble(t: TestsPart, reruns: RerunsPart, mutation: MutationPart): ChecksResult {
@@ -94,7 +110,7 @@ async function hideFromGit(wt: string): Promise<void> {
     if (realpathSync(top) !== realpathSync(wt)) return;
     const path = resolve(wt, (await run("git", ["rev-parse", "--git-path", "info/exclude"], { cwd: wt })).stdout.trim());
     const cur = existsSync(path) ? readFileSync(path, "utf8") : "";
-    const add = [MARKER, ".stryker-tmp/", "reports/mutation/"].filter((x) => !cur.split("\n").includes(x));
+    const add = [MARKER, ".stryker-tmp/", "reports/mutation/", STRYKER_CFG].filter((x) => !cur.split("\n").includes(x));
     if (!add.length) return;
     mkdirSync(dirname(path), { recursive: true });
     appendFileSync(path, `${cur && !cur.endsWith("\n") ? "\n" : ""}${add.join("\n")}\n`);
@@ -126,6 +142,20 @@ export function parseMutationReport(report: unknown): MutationCounts {
   }
   const total = c.killed + c.survived + c.noCoverage + c.timeout;
   return { ...c, score: total ? Math.round(((c.killed + c.timeout) / total) * 1000) / 10 : null };
+}
+
+// Surviving mutants with where and how they were changed, for the test-writing prompt.
+export function survivorsOf(report: unknown): Survivor[] {
+  type M = { status?: string; mutatorName?: string; replacement?: string; location?: { start?: { line?: number } } };
+  const files = (report as { files?: Record<string, { mutants?: M[] }> } | null)?.files ?? {};
+  const out: Survivor[] = [];
+  for (const [file, f] of Object.entries(files)) {
+    for (const m of f.mutants ?? []) {
+      if (m.status !== "Survived") continue;
+      out.push({ file, line: m.location?.start?.line ?? 0, mutator: m.mutatorName ?? "unknown", replacement: String(m.replacement ?? "").slice(0, 120) });
+    }
+  }
+  return out.slice(0, MAX_SURVIVORS);
 }
 
 async function runReruns(wt: string, cfg: ChecksConfig, files: string[], exec: CheckExec): Promise<RerunsPart> {
@@ -164,11 +194,15 @@ async function runMutation(wt: string, cfg: ChecksConfig, changed: ChangedLines,
   if (!ranges.length) return noMutation("no changed source lines");
   const report = join(wt, "reports", "mutation", "mutation.json");
   rmSync(report, { force: true });
-  const r = await exec(m.command.replaceAll("{mutate}", quote(ranges.join(","))), { cwd: wt, timeoutMs: m.timeoutS * 1000 });
+  // Stryker adds @ts-nocheck by default, which breaks some snapshot tests.
+  writeFileSync(join(wt, STRYKER_CFG), JSON.stringify({ disableTypeChecks: false, warnings: { preprocessorErrors: false } }));
+  const cmd = m.command.replaceAll("{config}", quote(STRYKER_CFG)).replaceAll("{mutate}", quote(ranges.join(",")));
+  const r = await exec(cmd, { cwd: wt, timeoutMs: m.timeoutS * 1000 });
   if (r.timedOut) return noMutation(`mutation timed out after ${m.timeoutS}s`);
   if (r.code !== 0) return noMutation(`mutation command failed (exit ${r.code}): ${tail(r.out, 300)}`);
   try {
-    return { ...on, ...parseMutationReport(JSON.parse(readFileSync(report, "utf8"))) };
+    const json: unknown = JSON.parse(readFileSync(report, "utf8"));
+    return { ...on, ...parseMutationReport(json), survivors: survivorsOf(json) };
   } catch (err) {
     return noMutation(`mutation report unreadable: ${(err as Error).message}`);
   }
@@ -195,7 +229,7 @@ export async function localChecks(wt: string, baseSha: string, testCmd?: string,
   const t0 = Date.now();
   const r = await exec(cmd, { cwd: wt, timeoutMs: TEST_MS });
   if (r.code === 127) return blocked("no test command", tail(r.out));
-  const tests: TestsPart = { ...on, reason: r.timedOut ? "timed out" : null, passed: r.code === 0, durationMs: Date.now() - t0, cmd, tail: tail(r.out) };
+  const tests: TestsPart = { ...on, reason: r.timedOut ? "timed out" : null, passed: r.code === 0, durationMs: Date.now() - t0, cmd, tail: tail(r.out), counts: parseVitestSummary(r.out) };
   if (!cfg) return assemble(tests, noReruns("checks not configured"), noMutation("checks not configured"));
   if (!tests.passed) return assemble(tests, noReruns("tests failed"), noMutation("tests failed"));
 
@@ -221,11 +255,24 @@ export async function localChecks(wt: string, baseSha: string, testCmd?: string,
 // Strips ANSI colour codes so vitest's summary line can be read.
 const plain = (s: string): string => s.replace(/\x1b\[[0-9;]*m/g, "");
 
+// Reads vitest's "Tests  3 failed | 9256 passed | 166 skipped (9425)" line; null when absent.
+export function parseVitestSummary(out: string): TestCounts | null {
+  const lines = [...plain(out).matchAll(/^\s*Tests\s+(.+)$/gm)];
+  const text = lines.at(-1)?.[1];
+  if (!text) return null;
+  const n = (word: string): number => Number(new RegExp(`(\\d+) ${word}`).exec(text)?.[1] ?? 0);
+  const passed = n("passed");
+  const failed = n("failed");
+  const skipped = n("skipped");
+  const total = Number(/\((\d+)\)/.exec(text)?.[1] ?? passed + failed + skipped);
+  return { passed, failed, skipped, total };
+}
+
 // The numbers report.ts renders; a field is left out when its check did not run.
 export function ledgerFields(r: ChecksResult): Pick<LedgerFinding, "tests" | "mutation" | "reruns"> {
   const out: Pick<LedgerFinding, "tests" | "mutation" | "reruns"> = {};
-  const m = /Tests\s+(?:(\d+) failed \| )?(\d+) passed/.exec(plain(r.tests.tail));
-  if (r.tests.ran && m) out.tests = { passed: Number(m[2]), total: Number(m[2]) + Number(m[1] ?? 0), added: r.reruns.files.length };
+  const c = r.tests.counts;
+  if (r.tests.ran && c) out.tests = { passed: c.passed, total: c.total, added: r.reruns.files.length };
   if (r.reruns.ran) out.reruns = { green: r.reruns.runs - r.reruns.failures, total: r.reruns.runs };
   if (r.mutation.ran) {
     const { killed, survived, noCoverage, timeout } = r.mutation;

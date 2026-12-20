@@ -5,7 +5,7 @@ export interface ChecksConfig {
   test: string;
   rerunCount: number;
   rerunTimeoutS: number;
-  mutation: { enabled: boolean; timeoutS: number; command: string };
+  mutation: { enabled: boolean; timeoutS: number; command: string; requestTests?: boolean };
 }
 
 export interface NightConfig {

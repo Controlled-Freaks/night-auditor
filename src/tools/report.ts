@@ -15,7 +15,8 @@ export interface LedgerFinding {
   verifier?: { verdict: string; reasons: string[]; claimMismatches: string[] };
   gates: { attempt: number; status: "OK" | "ERROR"; analysisUrl?: string }[];
   tests?: { passed: number; total: number; added: number };
-  mutation?: { killed: number; total: number };
+  mutation?: { killed: number; total: number; before?: { killed: number; total: number }; after?: { killed: number; total: number } };
+  testStep?: string;
   reruns?: { green: number; total: number };
   reason?: string;
   costUsd?: number;
@@ -37,6 +38,7 @@ export interface NightLedger {
   skipped: SkippedItem[];
   auditorSource: "model" | "fallback";
   findingsFrom?: string;
+  preflight?: { name: string; ok: boolean; detail: string }[];
   findings: LedgerFinding[];
   crashes?: { at: string; resumedAt: string; step: string }[];
 }
@@ -141,7 +143,11 @@ function mergedRow(l: NightLedger, f: LedgerFinding): string {
   if (f.diffUrl) parts.push(link(f.diffUrl, "diff"));
   if (f.diffStat) parts.push(`${f.diffStat.files} files, +${f.diffStat.added} -${f.diffStat.removed}`);
   if (f.tests) parts.push(`tests ${f.tests.passed}/${f.tests.total} passed, ${f.tests.added} added`);
-  if (f.mutation) parts.push(`mutants killed ${f.mutation.killed}/${f.mutation.total}`);
+  if (f.mutation) {
+    const b = f.mutation.before;
+    parts.push(`mutants killed ${f.mutation.killed}/${f.mutation.total}${b ? ` (before tests ${b.killed}/${b.total})` : ""}`);
+  }
+  if (f.testStep) parts.push(escapeHtml(f.testStep));
   if (f.reruns) parts.push(`reruns ${f.reruns.green}/${f.reruns.total} green`);
   if (f.verifier) {
     const first = f.verifier.reasons[0];
@@ -203,7 +209,9 @@ function honest(l: NightLedger, extras: ReportExtras): string {
     items.push(`Power cut at ${hhmm(c.at)}. Picked up from step ${escapeHtml(c.step)} at ${hhmm(c.resumedAt)}. Nothing charged twice.`);
   }
   const lis = items.map((t) => `<li>${t.startsWith("Power") ? t : escapeHtml(t)}</li>`);
-  return `<section id="numbers">\n<h2>Honest numbers</h2>\n<ul>\n${lis.join("\n")}\n</ul>\n</section>`;
+  const rows = (l.preflight ?? []).map((p) => `<tr><td>${escapeHtml(p.name)}</td><td>${p.ok ? "ok" : "MISSING"}</td><td>${escapeHtml(p.detail)}</td></tr>`);
+  const pre = rows.length ? `\n<h3>Preflight</h3>\n<table>\n${rows.join("\n")}\n</table>` : "";
+  return `<section id="numbers">\n<h2>Honest numbers</h2>\n<ul>\n${lis.join("\n")}\n</ul>${pre}\n</section>`;
 }
 
 function footer(l: NightLedger, extras: ReportExtras): string {

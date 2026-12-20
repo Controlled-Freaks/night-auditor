@@ -5,7 +5,9 @@ import type { NightConfig } from "../runtime/config.js";
 import { log } from "../runtime/log.js";
 import type { Exec as GhExec } from "../tools/github.js";
 import type { Exec as IntakeExec } from "../tools/intake.js";
+import type { CheckExec } from "../tools/checks.js";
 import { keyOf } from "../tools/git.js";
+import type { PreflightRow } from "../tools/preflight.js";
 import type { sonarClient } from "../tools/sonar.js";
 
 export type SonarApi = Pick<ReturnType<typeof sonarClient>, "listNewIssues" | "waitForPrAnalysis" | "prGate">;
@@ -20,6 +22,8 @@ export interface NightDeps {
   exec?: IntakeExec;
   gh?: GhExec;
   testCmd?: string;
+  checkExec?: CheckExec;
+  preflight?: PreflightRow[];
   findingsFile?: string;
   reportsDir?: string;
   notify?: (text: string) => Promise<void>;

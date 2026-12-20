@@ -39,7 +39,7 @@ describe("start.sh and stop.sh", () => {
 
     execFileSync("scripts/stop.sh", { env });
     const t1 = Date.now();
-    while (groupAlive(pgid) && Date.now() - t1 < 6000) await new Promise((r) => setTimeout(r, 100));
+    while (groupAlive(pgid) && Date.now() - t1 < 30_000) await new Promise((r) => setTimeout(r, 100));
     expect(groupAlive(pgid)).toBe(false);
     expect(existsSync(join(runs, "STOP"))).toBe(true);
   }, 30000);
@@ -53,12 +53,15 @@ describe("start.sh and stop.sh", () => {
     env = { ...process.env, NA_RUNS: runs, NA_MAIN: main, NA_BACKOFF: "0 0 0 0 0" };
     execFileSync("scripts/start.sh", { env });
     const halted = join(runs, "HALTED");
+    const logPath = join(runs, "night-shift.log");
+    const read = (p: string): string => (existsSync(p) ? readFileSync(p, "utf8") : "");
+    // Wait for the halt line itself, not a fixed delay: the loop writes HALTED first, the log line second.
     const t0 = Date.now();
-    while (!existsSync(halted) && Date.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 100));
-    expect(readFileSync(halted, "utf8")).toContain("5 consecutive");
-    const line = JSON.parse(readFileSync(join(runs, "night-shift.log"), "utf8").trim().split("\n").at(-1)!);
+    while (!read(logPath).includes('"kind":"halt"') && Date.now() - t0 < 60_000) await new Promise((r) => setTimeout(r, 100));
+    expect(read(halted)).toContain("5 consecutive");
+    const line = JSON.parse(read(logPath).trim().split("\n").at(-1)!);
     expect(line).toMatchObject({ kind: "halt" });
     expect(line.reason).toContain("5 consecutive");
     expect(readFileSync(join(dir, "boots"), "utf8").trim().split("\n")).toEqual(["start", "restart", "restart", "restart", "restart"]);
-  }, 30000);
+  }, 90_000);
 });

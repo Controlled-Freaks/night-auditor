@@ -110,6 +110,7 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
       skipped: au.skipped,
       auditorSource: au.source,
       ...from,
+      ...(d.preflight ? { preflight: d.preflight } : {}),
       findings: au.selected.map((s) => ({ findingId: s.findingId, K: `${c.nightId}--${s.findingId}`, status: "pending", gates: [] })),
     };
     saveLedger(l);

@@ -11,6 +11,8 @@ export interface VerifierInput {
     testSummary: string;
     reruns?: { runs: number; failures: number; flaky: boolean };
     mutation?: { killed: number; survived: number; noCoverage: number; timeout: number; score: number | null };
+    // Mutation numbers before the test-writing step, when it ran.
+    mutationBefore?: { killed: number; survived: number; noCoverage: number; timeout: number; score: number | null };
   };
 }
 
