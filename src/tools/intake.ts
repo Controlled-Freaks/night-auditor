@@ -74,13 +74,14 @@ export async function intake(input: IntakeInput, deps: { exec?: Exec } = {}): Pr
     recordEffect({ K, effect, action: "did", ref: sha });
   }
 
-  await ensureRemoteBranch("audit-baseline", baselineSha, "push:audit-baseline");
-  await ensureRemoteBranch(`upstream-day/${day}`, upstreamSha, `push:upstream-day/${day}`);
-
+  const base = `audit-baseline/${day}`;
   const head = `upstream-day/${day}`;
+  await ensureRemoteBranch(base, baselineSha, `push:${base}`);
+  await ensureRemoteBranch(head, upstreamSha, `push:${head}`);
+
   const listed = await exec(
     "gh",
-    ["pr", "list", "--repo", forkRepo, "--head", head, "--base", "audit-baseline", "--state", "all", "--json", "number,state,url"],
+    ["pr", "list", "--repo", forkRepo, "--head", head, "--base", base, "--state", "all", "--json", "number,state,url"],
     { cwd },
   );
   const existing = JSON.parse(listed.stdout || "[]") as { number: number }[];
@@ -92,7 +93,7 @@ export async function intake(input: IntakeInput, deps: { exec?: Exec } = {}): Pr
     const body = `night ${nightId}: baseline ${baselineSha}, upstream ${upstreamSha}, ${commitsInDay} commits`;
     const created = await exec(
       "gh",
-      ["pr", "create", "--repo", forkRepo, "--base", "audit-baseline", "--head", head, "--title", `upstream ${day}`, "--body", body],
+      ["pr", "create", "--repo", forkRepo, "--base", base, "--head", head, "--title", `upstream ${day}`, "--body", body],
       { cwd },
     );
     const m = /\/pull\/(\d+)/.exec(created.stdout);

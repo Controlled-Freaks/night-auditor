@@ -23,7 +23,7 @@ finding: input -> worktree -> fix -> commit_push -> local_checks -> verifier
 
 | Step | Omega kind | Who does it | Model | Effect? |
 |---|---|---|---|---|
-| intake | `toolStep` | sync fork `upstream-day` from upstream at the day's SHA, open in-fork PR `upstream-day -> audit-baseline` | none | yes (push, PR) |
+| intake | `toolStep` | sync fork `upstream-day` from upstream at the day's SHA, open in-fork PR `upstream-day/<day> -> audit-baseline/<day>` | none | yes (push, PR) |
 | wait_baseline | `toolStep` (readOnly) | poll Sonar PR analysis of the baseline PR | none | no |
 | fetch_findings | `toolStep` (readOnly) | Sonar Web API / MCP: new-code issues, coverage gaps, duplications for that PR | none | no |
 | auditor | `agentStep` | rank by severity x fix-confidence x blast radius, pick <= N, emit JSON ledger (structured output) | Haiku 5.5 | no |
