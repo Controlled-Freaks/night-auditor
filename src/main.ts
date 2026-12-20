@@ -10,6 +10,7 @@ import { bootId, log, startHeartbeat } from "./runtime/log.js";
 import { reapStale } from "./runtime/reaper.js";
 import { flushTraces, setupTraces } from "./runtime/traces.js";
 import { isFinished, runNight } from "./runtime/runner.js";
+import { doneDays, openWindow, saveWindow, windowTirionUsd, windowTotals } from "./runtime/window.js";
 import { listActiveDays } from "./tools/intake.js";
 import { preflight } from "./tools/preflight.js";
 import { sonarClient } from "./tools/sonar.js";
@@ -88,6 +89,74 @@ function realDeps(args: Args): NightDeps {
   };
 }
 
+type RunNight = typeof runNight;
+
+// Run one night, log its end; true when it succeeded.
+async function runOne(input: NightInput, deps: NightDeps, dbPath: string | undefined, run: RunNight): Promise<boolean> {
+  const night = input.nightId;
+  const t0 = Date.now();
+  const r = await run(input, deps, dbPath);
+  log("night.end", { night, status: r.status, resumed: r.resumed, ms: Date.now() - t0, step: r.step, error: r.error }, night);
+  if (r.status === "succeeded") return true;
+  process.stderr.write(`night ${night} ${r.status}${r.step ? ` at step ${r.step}` : ""}: ${r.error ?? "no error message"}\n`);
+  return false;
+}
+
+export interface WindowSeams {
+  dbPath?: string;
+  run?: RunNight;
+  listDays?: (forkDir: string) => Promise<string[]>;
+  setNight?: (night: string) => void;
+}
+
+// Nights until --until, newest active day first; state in runs/window.json so a restart skips done days.
+export async function runWindow(args: Args, deps: NightDeps, seams: WindowSeams = {}): Promise<number> {
+  const cfg = deps.cfg;
+  const until = args.until!;
+  const run = seams.run ?? runNight;
+  const listDays = seams.listDays ?? ((dir: string) => listActiveDays(dir, 120));
+  const { win, reused } = openWindow(until);
+  const capped = (): boolean => windowTirionUsd(win) >= cfg.windowTirionUsd;
+  deps.windowCapped = capped;
+  log("window.start", { windowId: win.windowId, until: win.until, reused, doneDays: doneDays(win) });
+  const firstMode = args.day ? args.mode : "live";
+  let code = 0;
+  for (;;) {
+    let entry = win.nights.find((n) => n.status !== "done");
+    if (entry) {
+      entry.status = "running";
+    } else {
+      if (capped()) {
+        log("budget.window", { tirionUsd: windowTirionUsd(win), capUsd: cfg.windowTirionUsd });
+        break;
+      }
+      if (Date.now() >= until) break;
+      const seen = win.nights.map((n) => n.day);
+      const days = (await listDays(cfg.forkDir)).filter((d) => !seen.includes(d)).reverse();
+      const day = win.nights.length === 0 && args.day ? args.day : days[0];
+      if (!day) break;
+      const nightId = win.nights.length === 0 && args.night ? args.night : nightIdOf(win.nights.length === 0 ? firstMode : "replay", day);
+      entry = { nightId, day, status: "running", startedAt: new Date().toISOString(), tirionUsd: 0 };
+      win.nights.push(entry);
+    }
+    saveWindow(win);
+    seams.setNight?.(entry.nightId);
+    const mode = win.nights.indexOf(entry) === 0 ? firstMode : "replay";
+    const ok = await runOne({ nightId: entry.nightId, mode, day: entry.day, maxFindings: args.maxFindings ?? cfg.maxFindings }, deps, seams.dbPath, run);
+    entry.status = ok ? "done" : "failed";
+    entry.endedAt = new Date().toISOString();
+    entry.tirionUsd = sumNightTirionCost(runsDir(), entry.nightId);
+    saveWindow(win);
+    if (!ok) {
+      code = 1;
+      break;
+    }
+  }
+  seams.setNight?.("");
+  if (code === 0) log("window.end", { windowId: win.windowId, ...windowTotals(win) });
+  return code;
+}
+
 export async function main(argv: string[]): Promise<number> {
   const args = parseArgs(argv);
   loadEnv();
@@ -124,32 +193,15 @@ export async function main(argv: string[]): Promise<number> {
   process.on("SIGTERM", stop("SIGTERM"));
   process.on("SIGINT", stop("SIGINT"));
 
-  const day = args.day ?? (args.mode === "replay" ? await nextReplayDay(cfg.forkDir, []) : new Date().toISOString().slice(0, 10));
-  if (!day) throw new Error("no replay day to run");
-  const done: string[] = [];
-  let next: NightInput | undefined = {
-    nightId: args.night ?? nightIdOf(args.mode, day),
-    mode: args.mode,
-    day,
-    maxFindings: args.maxFindings ?? cfg.maxFindings,
-  };
-  let code = 0;
-  while (next) {
-    night = next.nightId;
-    const t0 = Date.now();
-    const r = await runNight(next, deps, dbPath);
-    log("night.end", { night, status: r.status, resumed: r.resumed, ms: Date.now() - t0, step: r.step, error: r.error }, night);
-    if (r.status !== "succeeded") {
-      process.stderr.write(`night ${night} ${r.status}${r.step ? ` at step ${r.step}` : ""}: ${r.error ?? "no error message"}\n`);
-      code = 1;
-      break;
-    }
-    done.push(next.day);
-    next = undefined;
-    if (args.until && Date.now() < args.until) {
-      const d = await nextReplayDay(cfg.forkDir, done);
-      if (d) next = { nightId: nightIdOf("replay", d), mode: "replay", day: d, maxFindings: args.maxFindings ?? cfg.maxFindings };
-    }
+  let code: number;
+  if (args.until) {
+    code = await runWindow(args, deps, { dbPath, setNight: (n) => (night = n) });
+  } else {
+    const day = args.day ?? (args.mode === "replay" ? await nextReplayDay(cfg.forkDir, []) : new Date().toISOString().slice(0, 10));
+    if (!day) throw new Error("no replay day to run");
+    const input: NightInput = { nightId: args.night ?? nightIdOf(args.mode, day), mode: args.mode, day, maxFindings: args.maxFindings ?? cfg.maxFindings };
+    night = input.nightId;
+    code = (await runOne(input, deps, dbPath, runNight)) ? 0 : 1;
   }
   stopBeat();
   await flushTraces();

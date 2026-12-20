@@ -27,6 +27,8 @@ export interface NightDeps {
   findingsFile?: string;
   reportsDir?: string;
   notify?: (text: string) => Promise<void>;
+  // True once the window's Tirion spend has hit its cap.
+  windowCapped?: () => boolean;
 }
 
 export interface NightInput {

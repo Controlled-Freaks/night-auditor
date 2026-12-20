@@ -4,6 +4,7 @@
   "wtRoot": ".work/wt",
   "maxFindings": 3,
   "tirionNightUsd": 6,
+  "windowTirionUsd": 6,
   "omegaMaxRunUsd": 10,
   "diffCap": 50,
   "testDiffCap": 150,

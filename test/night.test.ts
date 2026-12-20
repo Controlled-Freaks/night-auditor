@@ -112,6 +112,17 @@ describe("night workflow end to end", () => {
     expect(l.findings[0]!.reason).toContain("circuit breaker");
     expect(effects(dir).some((e) => e.effect === "tirion")).toBe(false);
   }, 120_000);
+
+  it("stops starting findings when the window cap is reached", async () => {
+    const dir = setup();
+    const deps = makeDeps(dir, { world: makeWorld(dir) });
+    deps.windowCapped = () => true;
+    expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
+    const l = ledger(dir);
+    expect(l.findings.map((f) => f.status)).toEqual(["pending", "pending"]);
+    expect(l.findings[0]!.reason).toContain("window budget");
+    expect(effects(dir).some((e) => e.effect === "tirion")).toBe(false);
+  }, 120_000);
 });
 
 // Scripted check commands: Stryker reports one survivor until the fake test file exists.

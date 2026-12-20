@@ -16,6 +16,7 @@ export interface NightConfig {
   wtRoot: string;
   maxFindings: number;
   tirionNightUsd: number;
+  windowTirionUsd: number;
   omegaMaxRunUsd: number;
   diffCap: number;
   testDiffCap: number;

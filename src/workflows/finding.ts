@@ -128,7 +128,7 @@ function testsTool(d: NightDeps) {
       const m = before.mutation;
       if (!cfg || cfg.mutation?.requestTests === false || !before.passed || !m?.ran || m.survived === 0) return await skip();
       if ((await changedLines(wt, c.baseSha)).files.some((f) => isTestFile(f.file))) return await skip();
-      if (sumNightTirionCost(runsDir(), c.nightId) >= d.cfg.tirionNightUsd || omegaSpendUsd() >= d.cfg.omegaMaxRunUsd) {
+      if (sumNightTirionCost(runsDir(), c.nightId) >= d.cfg.tirionNightUsd || omegaSpendUsd() >= d.cfg.omegaMaxRunUsd || d.windowCapped?.()) {
         log("budget", { reason: "test step", key: K }, c.nightId);
         return await skip("test step skipped: budget reached");
       }
@@ -246,6 +246,7 @@ function guardTool(d: NightDeps) {
       return { status: "skip", reason };
     };
     if (sumNightTirionCost(runsDir(), c.nightId) >= d.cfg.tirionNightUsd) return skip("Tirion night budget reached", "budget");
+    if (d.windowCapped?.()) return skip("Tirion window budget reached", "budget");
     if (omegaSpendUsd() >= d.cfg.omegaMaxRunUsd) return skip("Omega budget exceeded", "budget");
     let streak = 0;
     for (const f of loadLedger(c.nightId)?.findings ?? []) {
