@@ -49,7 +49,7 @@ export function buildNightWorkflow(d: NightDeps): OmegaWorkflow {
 
   const intakeTool = mkTool("intake", async (a) => {
     const c = ctxOf(a);
-    const r = await intake({ forkRepo: d.cfg.forkRepo, forkDir: d.cfg.forkDir, day: c.day, mode: c.mode, nightId: c.nightId }, { exec: d.exec });
+    const r = await intake({ forkRepo: d.cfg.forkRepo, upstreamRepo: d.cfg.upstreamRepo, forkDir: d.cfg.forkDir, day: c.day, mode: c.mode, nightId: c.nightId }, { exec: d.exec });
     await ensureBaseBranch({ repo: d.cfg.forkRepo, K: `${c.nightId}--intake`, branch: `audit/${c.nightId}`, fromSha: r.upstreamSha, exec: d.gh });
     return { ...r };
   });

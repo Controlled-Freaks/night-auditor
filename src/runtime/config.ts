@@ -12,6 +12,7 @@ export interface ChecksConfig {
 
 export interface NightConfig {
   forkRepo: string;
+  upstreamRepo: string;
   forkDir: string;
   wtRoot: string;
   maxFindings: number;

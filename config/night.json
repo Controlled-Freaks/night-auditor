@@ -1,5 +1,6 @@
 {
   "forkRepo": "Controlled-Freaks/svelte",
+  "upstreamRepo": "sveltejs/svelte",
   "forkDir": ".work/svelte",
   "wtRoot": ".work/wt",
   "maxFindings": 3,

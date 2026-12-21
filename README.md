@@ -73,10 +73,11 @@ Then:
 cp .env.example .env          # fill in NA_ANTHROPIC_KEY, SONAR_TOKEN, GH_TOKEN, ...
 npm ci && npm run build
 git clone https://github.com/Controlled-Freaks/svelte .work/svelte
+gh auth setup-git             # git pushes use the gh login
 (cd .work/svelte && pnpm install && pnpm exec playwright install chromium-headless-shell)
 ```
 
-The Playwright step is once per machine; the Svelte browser suite needs it.
+The Playwright step is once per machine; the Svelte browser suite needs it. Intake adds the `upstream` remote by itself (from `upstreamRepo` in `config/night.json`) if the clone lacks it.
 
 On every boot the runner checks its tools (node, pnpm, gh auth, jq, the Playwright headless shell, `SONAR_TOKEN`, `tirion vortex status`), logs a `preflight` line and shows the result as a table under "Honest numbers" in the report. A missing tool never stops the night.
 

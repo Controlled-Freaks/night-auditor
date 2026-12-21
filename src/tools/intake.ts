@@ -17,6 +17,7 @@ const defaultExec: Exec = async (cmd, args, opts) => {
 
 export interface IntakeInput {
   forkRepo?: string;
+  upstreamRepo?: string;
   forkDir?: string;
   day: string;
   mode: "live" | "replay";
@@ -34,6 +35,7 @@ export interface IntakeResult {
 export async function intake(input: IntakeInput, deps: { exec?: Exec } = {}): Promise<IntakeResult> {
   const exec = deps.exec ?? defaultExec;
   const forkRepo = input.forkRepo ?? "Controlled-Freaks/svelte";
+  const upstreamRepo = input.upstreamRepo ?? "sveltejs/svelte";
   const cwd = input.forkDir ?? ".work/svelte";
   const { day, mode } = input;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error(`invalid day "${day}", expected YYYY-MM-DD`);
@@ -41,6 +43,12 @@ export async function intake(input: IntakeInput, deps: { exec?: Exec } = {}): Pr
   const K = `${nightId}--intake`;
   const git = async (...args: string[]) => (await exec("git", args, { cwd })).stdout.trim();
 
+  // add the upstream remote on a fresh clone, never touch an existing one
+  try {
+    await git("remote", "get-url", "upstream");
+  } catch {
+    await git("remote", "add", "upstream", `https://github.com/${upstreamRepo}.git`);
+  }
   await git("fetch", "upstream", "main");
   await git("fetch", "origin");
 

@@ -176,6 +176,25 @@ describe("intake", () => {
     expect(w.gh).toEqual([]);
   });
 
+  it("adds the upstream remote once when missing and leaves an existing one alone", async () => {
+    const upstreamRepo = "sveltejs/svelte";
+    await git(w.forkDir, ["remote", "remove", "upstream"]);
+    const calls: string[][] = [];
+    const spy: Exec = async (cmd, args, opts) => {
+      if (cmd === "git" && args[0] === "remote") calls.push(args);
+      // point the new remote at the local upstream so the fetch works offline
+      if (cmd === "git" && args[0] === "remote" && args[1] === "add") {
+        return w.exec(cmd, ["remote", "add", "upstream", w.upstream], opts);
+      }
+      return w.exec(cmd, args, opts);
+    };
+    await intake({ forkDir: w.forkDir, upstreamRepo, day: "2026-11-03", mode: "replay" }, { exec: spy });
+    expect(calls.filter((c) => c[1] === "add")).toEqual([["remote", "add", "upstream", `https://github.com/${upstreamRepo}.git`]]);
+    await intake({ forkDir: w.forkDir, upstreamRepo, day: "2026-11-03", mode: "replay" }, { exec: spy });
+    expect(calls.filter((c) => c[1] === "add")).toHaveLength(1);
+    expect(await git(w.forkDir, ["remote", "get-url", "upstream"])).toBe(w.upstream);
+  });
+
   it("throws when the day has no commits or is malformed", async () => {
     await expect(intake({ forkDir: w.forkDir, day: "2026-11-05", mode: "replay" }, { exec: w.exec })).rejects.toThrow(
       "no upstream commits on 2026-11-05",
