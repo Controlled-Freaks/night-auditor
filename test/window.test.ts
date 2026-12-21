@@ -28,6 +28,12 @@ function ledger(night: string, statuses: string[]): void {
   writeAtomic(join(runsDir(night), "ledger.json"), JSON.stringify({ nightId: night, findings, cost: {} }));
 }
 
+// A fake clock: sleeping advances it, so paced waits run instantly.
+function clock(start = Date.now()) {
+  const c = { t: start, sleeps: 0, now: () => c.t, sleep: async (ms: number) => void ((c.t += ms), c.sleeps++) };
+  return c;
+}
+
 // A fake night that records its input and costs `usd` of Tirion.
 function fakeRun(seen: NightInput[], usd = 0, status = "succeeded") {
   return async (i: NightInput): Promise<NightResult> => {
@@ -78,13 +84,40 @@ describe("window", () => {
     expect(existsSync(join(runsDir(), "window.json"))).toBe(true);
   });
 
-  it("stops starting nights at the window cap and ends with exit 0", async () => {
+  it("holds to until once the cap is spent and ends with that reason", async () => {
     tmpDir();
     const seen: NightInput[] = [];
-    expect(await runWindow(args(), deps(5), { run: fakeRun(seen, 5), listDays })).toBe(0);
+    const c = clock();
+    expect(await runWindow(args(), deps(5), { run: fakeRun(seen, 5), listDays, now: c.now, sleep: c.sleep })).toBe(0);
     expect(seen).toHaveLength(1);
-    expect(kinds("budget.window")).toHaveLength(1);
+    expect(c.t).toBeGreaterThanOrEqual(UNTIL);
+    expect(kinds("budget.pace")).toHaveLength(1);
+    expect(kinds("budget.pace")[0]).toMatchObject({ tirionUsd: 5, capUsd: 5 });
+    expect(kinds("window.end").map((e) => e.reason)).toEqual(["budget spent, held to --until"]);
+  });
+
+  it("waits while spend is above the allowance, then starts a night once time passes", async () => {
+    tmpDir();
+    const seen: NightInput[] = [];
+    const c = clock();
+    // Allowed at the start is 25% of 6 = 1.5; the first night spends 2.
+    expect(await runWindow(args({ until: UNTIL }), deps(6), { run: fakeRun(seen, 2), listDays, now: c.now, sleep: c.sleep })).toBe(0);
+    expect(seen.length).toBeGreaterThan(1);
+    expect(c.sleeps).toBeGreaterThan(0);
+    const [pace] = kinds("budget.pace");
+    expect(pace).toMatchObject({ tirionUsd: 2, capUsd: 6 });
+    expect(pace.allowedUsd).toBeLessThan(2);
     expect(kinds("window.end")).toHaveLength(1);
+  });
+
+  it("starts at once when under budget", async () => {
+    tmpDir();
+    const seen: NightInput[] = [];
+    const c = clock();
+    expect(await runWindow(args(), deps(), { run: fakeRun(seen, 0.1), listDays, now: c.now, sleep: c.sleep })).toBe(0);
+    expect(seen).toHaveLength(3);
+    expect(c.sleeps).toBe(0);
+    expect(kinds("budget.pace")).toHaveLength(0);
   });
 
   it("tells the night's guard when the cap is reached", async () => {
@@ -96,7 +129,8 @@ describe("window", () => {
       expect(d.windowCapped!()).toBe(true);
       return { status: "succeeded", resumed: false };
     };
-    await runWindow(args(), d, { run, listDays });
+    const c = clock();
+    await runWindow(args(), d, { run, listDays, now: c.now, sleep: c.sleep });
   });
 
   it("logs window.end with totals", async () => {
@@ -107,7 +141,8 @@ describe("window", () => {
       if (i.day === "2026-01-02") ledger(i.nightId, ["needs_you", "merged"]);
       return { status: "succeeded", resumed: false };
     };
-    expect(await runWindow(args(), deps(), { run, listDays })).toBe(0);
+    const c = clock();
+    expect(await runWindow(args(), deps(), { run, listDays, now: c.now, sleep: c.sleep })).toBe(0);
     const [end] = kinds("window.end");
     expect(end).toMatchObject({ nights: 3, merged: 3, refused: 1, needsYou: 1, tirionUsd: 3, omegaUsd: 0 });
   });

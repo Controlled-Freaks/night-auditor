@@ -108,7 +108,12 @@ export interface WindowSeams {
   run?: RunNight;
   listDays?: (forkDir: string) => Promise<string[]>;
   setNight?: (night: string) => void;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
 }
+
+const PACE_STEP_MS = 60_000;
+const realSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 // Nights until --until, newest active day first; state in runs/window.json so a restart skips done days.
 export async function runWindow(args: Args, deps: NightDeps, seams: WindowSeams = {}): Promise<number> {
@@ -116,7 +121,11 @@ export async function runWindow(args: Args, deps: NightDeps, seams: WindowSeams 
   const until = args.until!;
   const run = seams.run ?? runNight;
   const listDays = seams.listDays ?? ((dir: string) => listActiveDays(dir, 120));
+  const now = seams.now ?? Date.now;
+  const sleep = seams.sleep ?? realSleep;
   const { win, reused } = openWindow(until);
+  const span = Math.max(1, until - Date.parse(win.startedAt));
+  const allowedUsd = (): number => cfg.windowTirionUsd * Math.min(1, 0.25 + (now() - Date.parse(win.startedAt)) / span);
   const capped = (): boolean => windowTirionUsd(win) >= cfg.windowTirionUsd;
   deps.windowCapped = capped;
   log("window.start", { windowId: win.windowId, until: win.until, reused, doneDays: doneDays(win) });
@@ -128,11 +137,15 @@ export async function runWindow(args: Args, deps: NightDeps, seams: WindowSeams 
     if (entry) {
       entry.status = "running";
     } else {
-      if (capped()) {
-        log("budget.window", { tirionUsd: windowTirionUsd(win), capUsd: cfg.windowTirionUsd });
+      // Spend the cap evenly across the window; wait while ahead of the allowance.
+      for (let waited = false; now() < until && windowTirionUsd(win) >= allowedUsd(); waited = true) {
+        if (!waited) log("budget.pace", { tirionUsd: windowTirionUsd(win), allowedUsd: allowedUsd(), capUsd: cfg.windowTirionUsd });
+        await sleep(PACE_STEP_MS);
+      }
+      if (now() >= until) {
+        if (capped()) reason = "budget spent, held to --until";
         break;
       }
-      if (Date.now() >= until) break;
       const free = await freeGb(cfg.wtRoot, deps.statfs);
       if (free < minFreeOf(cfg)) {
         log("disk.low", { freeGb: round2(free) });

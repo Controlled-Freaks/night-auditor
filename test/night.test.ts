@@ -260,6 +260,39 @@ describe("test-writing step", () => {
     expect(fixPrompt({ finding } as any, { cfg: { diffCap: 50 } } as any)).not.toContain("hint one");
   });
 
+  it("lists the Sonar issues in the refix prompt", () => {
+    const finding = { rule: "r", file: "a.js", lines: [1, 2], why: "w", fixHint: "h" };
+    const issues = [
+      { rule: "typescript:S9383", file: "packages/svelte/tests/motion/test.ts", line: 99, message: "floating promise" },
+      { rule: "js:S1481", file: "src/b.js", line: 4, message: "unused variable" },
+    ];
+    const p = refixPrompt({ finding } as any, { conditions: [{ status: "ERROR", metricKey: "new_reliability_rating", actualValue: "3" }], issues });
+    expect(p).toContain("new_reliability_rating=3");
+    expect(p).toContain("- packages/svelte/tests/motion/test.ts:99 typescript:S9383 floating promise");
+    expect(p).toContain("- src/b.js:4 js:S1481 unused variable");
+    expect(p).toContain("no NOSONAR, no eslint-disable");
+  });
+
+  it("asks Sonar for the PR issues when the gate is red", async () => {
+    const dir = setup();
+    const deps = makeDeps(dir, { world: makeWorld(dir), redFirst: true });
+    const calls: string[] = [];
+    const { prGate, listNewIssues } = deps.sonar!;
+    deps.sonar!.prGate = async (a) => {
+      const g = await prGate(a);
+      calls.push(`gate:${g.status}:${a.pullRequest}`);
+      return g;
+    };
+    deps.sonar!.listNewIssues = async (a) => {
+      calls.push(`issues:${a.pullRequest}`);
+      return listNewIssues(a);
+    };
+    expect((await runNight(input, deps, join(dir, "omega.sqlite"))).status).toBe("succeeded");
+    const reds = calls.flatMap((c, i) => (c.startsWith("gate:ERROR:") ? [[c.split(":")[2], calls[i + 1]]] : []));
+    expect(reds.length).toBeGreaterThan(0);
+    for (const [pr, next] of reds) expect(next).toBe(`issues:${pr}`);
+  }, 120_000);
+
   it("does nothing when requestTests is false", async () => {
     const dir = setup();
     const { deps } = testStepDeps(dir, false);

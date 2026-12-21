@@ -59,7 +59,11 @@ export function refixPrompt(c: FindingInput, gate: JsonObject): string {
   const bad = ((gate.conditions as { status: string; metricKey: string; actualValue: string }[] | undefined) ?? [])
     .filter((x) => x.status === "ERROR")
     .map((x) => `${x.metricKey}=${x.actualValue}`);
-  return `The quality gate failed on file ${c.finding.file} after your fix: ${bad.join(", ") || "no detail"}.\nFix what the gate flags. Do not commit.\n${rulesOf().join("\n")}`;
+  const issues = ((gate.issues as { rule: string; file: string; line: number; message: string }[] | undefined) ?? []).map((i) => `- ${i.file}:${i.line} ${i.rule} ${i.message}`);
+  const found = issues.length
+    ? ["These are the issues Sonar found on the PR's new code (source or test files):", ...issues, "Fix exactly those issues without changing behaviour and without suppressions (no NOSONAR, no eslint-disable)."]
+    : ["Fix what the gate flags."];
+  return [`The quality gate failed on file ${c.finding.file} after your fix: ${bad.join(", ") || "no detail"}.`, ...found, "Do not commit.", ...rulesOf()].join("\n");
 }
 
 export function testPrompt(survivors: Survivor[], hints?: string[]): string {
@@ -323,8 +327,15 @@ function gateTool(d: NightDeps, name: "gate" | "gate2") {
       patchFinding(c.nightId, c.finding.findingId, { gates, sonar });
       const conditions = g.conditions as unknown as JsonObject[];
       if (green) return { status: "ok", gate: g.status, conditions };
-      if (attempt === 2) return { status: "needs_you", gate: g.status, conditions, reason: "gate still red after one refix" };
-      return { status: "red", gate: g.status, conditions };
+      let issues: JsonObject[] = [];
+      try {
+        const found = await d.sonar.listNewIssues({ project: d.cfg.sonarProject, pullRequest });
+        issues = found.slice(0, 20).map((i) => ({ rule: i.rule, file: i.file, line: i.startLine ?? 0, message: i.message }));
+      } catch {
+        issues = [];
+      }
+      if (attempt === 2) return { status: "needs_you", gate: g.status, conditions, issues, reason: "gate still red after one refix" };
+      return { status: "red", gate: g.status, conditions, issues };
     },
     true,
   );
