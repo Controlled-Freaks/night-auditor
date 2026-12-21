@@ -12,7 +12,7 @@ import { branchOf, changedLines, cleanupWorktree, commitIfChanged, diffStat, ens
 import { freeGb, minFreeOf, round2 } from "../tools/disk.js";
 import { ensurePr, mergeIfGreen } from "../tools/github.js";
 import { ensureInstalled, isTestFile, ledgerFields, localChecks, type ChecksResult, type MutationPart, type Survivor } from "../tools/checks.js";
-import { loadLedger } from "../tools/report.js";
+import { loadLedger, type GateIssue } from "../tools/report.js";
 import { runTirion, sumNightTirionCost, TirionRetryableError, type TirionRunResult } from "../tools/tirion.js";
 import { mkTool, type FindingInput, type NightDeps } from "./deps.js";
 import { patchFinding } from "./ledger.js";
@@ -321,19 +321,23 @@ function gateTool(d: NightDeps, name: "gate" | "gate2") {
       const green = g.status === "OK";
       log("gate", { status: g.status, sha: headSha, key: keyFor(c) }, c.nightId);
       const f = loadLedger(c.nightId)?.findings.find((x) => x.findingId === c.finding.findingId);
-      const gates = [...(f?.gates ?? []).filter((x) => x.attempt !== attempt), { attempt, status: green ? ("OK" as const) : ("ERROR" as const) }];
+      let issues: GateIssue[] = [];
+      if (!green) {
+        try {
+          const found = await d.sonar.listNewIssues({ project: d.cfg.sonarProject, pullRequest });
+          issues = found.slice(0, 20).map((i) => ({ rule: i.rule, file: i.file, line: i.startLine ?? 0, message: i.message }));
+        } catch {
+          issues = [];
+        }
+      }
+      // The red gate keeps the same issues the refix gets.
+      const entry = { attempt, status: green ? ("OK" as const) : ("ERROR" as const), ...(issues.length ? { issues } : {}) };
+      const gates = [...(f?.gates ?? []).filter((x) => x.attempt !== attempt), entry];
       const nv = g.conditions.find((x) => x.metricKey === "new_violations")?.actualValue;
       const sonar = { gate: g.status, ...(nv !== undefined && Number.isFinite(Number(nv)) ? { newViolations: Number(nv) } : {}) };
       patchFinding(c.nightId, c.finding.findingId, { gates, sonar });
       const conditions = g.conditions as unknown as JsonObject[];
       if (green) return { status: "ok", gate: g.status, conditions };
-      let issues: JsonObject[] = [];
-      try {
-        const found = await d.sonar.listNewIssues({ project: d.cfg.sonarProject, pullRequest });
-        issues = found.slice(0, 20).map((i) => ({ rule: i.rule, file: i.file, line: i.startLine ?? 0, message: i.message }));
-      } catch {
-        issues = [];
-      }
       if (attempt === 2) return { status: "needs_you", gate: g.status, conditions, issues, reason: "gate still red after one refix" };
       return { status: "red", gate: g.status, conditions, issues };
     },

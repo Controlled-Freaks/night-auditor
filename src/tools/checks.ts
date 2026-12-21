@@ -303,7 +303,7 @@ export function parseVitestSummary(out: string): TestCounts | null {
   };
   const passed = n("passed");
   const failed = n("failed");
-  const skipped = n("skipped");
+  const skipped = n("skipped") + n("todo");
   const total = Number(/\((\d+)\)/.exec(text)?.[1] ?? passed + failed + skipped);
   return { passed, failed, skipped, total };
 }
@@ -312,7 +312,7 @@ export function parseVitestSummary(out: string): TestCounts | null {
 export function ledgerFields(r: ChecksResult): Pick<LedgerFinding, "tests" | "mutation" | "reruns"> {
   const out: Pick<LedgerFinding, "tests" | "mutation" | "reruns"> = {};
   const c = r.tests.counts;
-  if (r.tests.ran && c) out.tests = { passed: c.passed, total: c.total, added: r.reruns.files.length };
+  if (r.tests.ran && c) out.tests = { passed: c.passed, total: c.total, added: r.reruns.files.length, skipped: c.skipped, failed: c.failed };
   if (r.reruns.ran) out.reruns = { green: r.reruns.runs - r.reruns.failures, total: r.reruns.runs };
   if (r.mutation.ran) {
     const { killed, survived, noCoverage, timeout } = r.mutation;

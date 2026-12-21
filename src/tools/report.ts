@@ -1,8 +1,10 @@
 import { join } from "node:path";
-import type { SelectedFinding, SkippedItem } from "../agents/auditor.js";
+import type { SelectedFinding, SkippedDetail, SkippedItem } from "../agents/auditor.js";
 import { readJson, runsDir, writeAtomic } from "../runtime/fsx.js";
 import type { ReplayHit } from "./replay.js";
 import { renderTimeline, type LogEvent } from "./timeline.js";
+
+export type GateIssue = { rule: string; file: string; line: number; message: string };
 
 export type FindingStatus = "merged" | "refused" | "needs_you" | "pending";
 
@@ -15,8 +17,9 @@ export interface LedgerFinding {
   mergeSha?: string;
   diffStat?: { files: number; added: number; removed: number; sourceChanged?: number; testChanged?: number };
   verifier?: { verdict: string; reasons: string[]; claimMismatches: string[] };
-  gates: { attempt: number; status: "OK" | "ERROR"; analysisUrl?: string }[];
-  tests?: { passed: number; total: number; added: number };
+  gates: { attempt: number; status: "OK" | "ERROR"; analysisUrl?: string; issues?: GateIssue[] }[];
+  // skipped and failed are absent on old ledgers.
+  tests?: { passed: number; total: number; added: number; skipped?: number; failed?: number };
   mutation?: { killed: number; total: number; before?: { killed: number; total: number }; after?: { killed: number; total: number } };
   testStep?: string;
   reruns?: { green: number; total: number };
@@ -111,6 +114,24 @@ const rowOf = (l: NightLedger, id: string): SelectedFinding | undefined => l.sel
 
 const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? "" : "s"}`;
 
+// One line per reason; old ledgers without details give a count, never raw keys.
+export function skippedLines(skipped: SkippedItem[]): string[] {
+  const byReason = new Map<string, { det: SkippedDetail[]; n: number }>();
+  for (const s of skipped) {
+    const g = byReason.get(s.reason) ?? { det: [], n: 0 };
+    if (s.details?.length) g.det.push(...s.details);
+    else if (!(s.issueKeys.length === 1 && s.issueKeys[0] === "sonar")) g.n += s.issueKeys.length;
+    byReason.set(s.reason, g);
+  }
+  return [...byReason].map(([reason, g]) => {
+    const files = new Map<string, number[]>();
+    for (const d of g.det) files.set(`${d.rule} ${d.file}`, [...(files.get(`${d.rule} ${d.file}`) ?? []), ...(d.line ? [d.line] : [])]);
+    const parts = [...files].map(([k, ls]) => (ls.length ? `${k}:${ls.join(", ")}` : k));
+    if (g.n > 0) parts.push(plural(g.n, "issue"));
+    return parts.length ? `Skipped ${parts.join("; ")}: ${reason}` : `Skipped: ${reason}`;
+  });
+}
+
 // States which tier fed the night, from the ledger feed field.
 export function feedLine(l: NightLedger): string {
   const f = l.feed;
@@ -139,16 +160,13 @@ function header(l: NightLedger): string {
   ].join("\n");
 }
 
+// Fact ids stay in data-facts; a trailing [id] the model wrote is not shown.
+const stripRefs = (s: string): string => s.replace(/(\s*\[[^\]]*\])+\s*$/, "");
+
 function notes(prose: Prose | undefined): string {
-  if (!prose || prose.sections.length === 0) return "";
-  const parts = prose.sections.map((s) => {
-    const ps = s.sentences.map((x) => {
-      const tags = x.factIds.map((id) => `<span class="tag">${escapeHtml(id)}</span>`).join(" ");
-      return `<p>${escapeHtml(x.text)} ${tags}</p>`;
-    });
-    return `<h3>${escapeHtml(s.name)}</h3>\n${ps.join("\n")}`;
-  });
-  return `<section id="notes">\n<h2>Notes</h2>\n${parts.join("\n")}\n</section>`;
+  const ps = (prose?.sections ?? []).flatMap((s) => s.sentences).map((x) => `<p data-facts="${escapeHtml(x.factIds.join(" "))}">${escapeHtml(stripRefs(x.text))}</p>`);
+  if (ps.length === 0) return "";
+  return `<section id="notes">\n<h2>Notes</h2>\n${ps.join("\n")}\n</section>`;
 }
 
 function needsYou(l: NightLedger): string {
@@ -165,6 +183,11 @@ function needsYou(l: NightLedger): string {
   return `<section id="needs-you">\n<h2>Needs you</h2>\n${body}\n</section>`;
 }
 
+function testsText(t: NonNullable<LedgerFinding["tests"]>): string {
+  if (t.skipped === undefined && t.failed === undefined) return `tests ${t.passed}/${t.total} passed, ${t.added} added`;
+  return `tests ${t.passed} passed, ${t.skipped ?? 0} skipped, ${t.failed ?? 0} failed, ${t.added} added`;
+}
+
 function mergedRow(l: NightLedger, f: LedgerFinding): string {
   const sel = rowOf(l, f.findingId);
   const parts: string[] = [];
@@ -173,10 +196,10 @@ function mergedRow(l: NightLedger, f: LedgerFinding): string {
   if (sel?.source) parts.push(escapeHtml(srcLabel(sel)));
   if (f.diffUrl) parts.push(link(f.diffUrl, "diff"));
   if (f.diffStat) parts.push(`${f.diffStat.files} files, +${f.diffStat.added} -${f.diffStat.removed}`);
-  if (f.tests) parts.push(`tests ${f.tests.passed}/${f.tests.total} passed, ${f.tests.added} added`);
+  if (f.tests) parts.push(testsText(f.tests));
   if (f.mutation) {
     const b = f.mutation.before;
-    parts.push(`mutants killed ${f.mutation.killed}/${f.mutation.total}${b ? ` (before tests ${b.killed}/${b.total})` : ""}`);
+    parts.push(f.mutation.total === 0 ? "no mutants on the changed lines" : `mutants killed ${f.mutation.killed}/${f.mutation.total}${b ? ` (before tests ${b.killed}/${b.total})` : ""}`);
   }
   if (f.testStep) parts.push(escapeHtml(f.testStep));
   if (f.reruns) parts.push(`reruns ${f.reruns.green}/${f.reruns.total} green`);
@@ -205,7 +228,7 @@ function refused(l: NightLedger): string {
     const src = sel?.source ? ` [${escapeHtml(srcLabel(sel))}]` : "";
     items.push(`<li>${escapeHtml(sel?.rule ?? f.findingId)} ${escapeHtml(sel?.file ?? "")}${src}: ${escapeHtml(why)}</li>`);
   }
-  for (const s of l.skipped) items.push(`<li>Skipped ${escapeHtml(s.issueKeys.join(", "))}: ${escapeHtml(s.reason)}</li>`);
+  for (const t of skippedLines(l.skipped)) items.push(`<li>${escapeHtml(t)}</li>`);
   const body = items.length === 0 ? "<p>Nothing refused.</p>" : `<ul>\n${items.join("\n")}\n</ul>`;
   return `<section id="refused">\n<h2>Refused and why</h2>\n${body}\n</section>`;
 }
@@ -213,10 +236,13 @@ function refused(l: NightLedger): string {
 function gateHistory(l: NightLedger): string {
   const items: string[] = [];
   for (const f of l.findings) {
-    const firstErr = f.gates.findIndex((g) => g.status === "ERROR");
-    if (firstErr < 0 || !f.gates.slice(firstErr).some((g) => g.status === "OK")) continue;
+    if (!f.gates.some((g) => g.status === "ERROR")) continue;
+    const fixed = f.gates.at(-1)?.status === "OK";
+    const what = fixed ? (f.status === "merged" ? "blocked, then fixed and merged" : "blocked, then fixed") : "blocked, refix still red, needs you";
     const attempts = f.gates.map((g) => `attempt ${g.attempt} ${g.status}${g.analysisUrl ? ` (${link(g.analysisUrl, "analysis")})` : ""}`);
-    items.push(`<li>${escapeHtml(f.findingId)}: blocked then fixed. ${attempts.join(", ")}</li>`);
+    const issues = f.gates.flatMap((g) => g.issues ?? []).map((i) => `<li>${escapeHtml(`${i.file}:${i.line} ${i.rule} ${i.message}`)}</li>`);
+    const list = issues.length ? `\n<ul>\n${issues.join("\n")}\n</ul>` : "";
+    items.push(`<li>${escapeHtml(f.findingId)}: ${what}. ${attempts.join(", ")}${list}</li>`);
   }
   const body = items.length === 0 ? "<p>No gate blocked a fix tonight.</p>" : `<ul>\n${items.join("\n")}\n</ul>`;
   return `<section id="gate-history">\n<h2>Gate history</h2>\n${body}\n</section>`;
@@ -290,7 +316,7 @@ function honest(l: NightLedger, extras: ReportExtras): string {
     items.push(`Power cut at ${hhmm(c.at)}. Picked up from step ${escapeHtml(c.step)} at ${hhmm(c.resumedAt)}. Nothing charged twice.`);
   }
   const lis = items.map((t) => `<li>${t.startsWith("Power") ? t : escapeHtml(t)}</li>`);
-  const rows = (l.preflight ?? []).map((p) => `<tr><td>${escapeHtml(p.name)}</td><td>${p.ok ? "ok" : "MISSING"}</td><td>${escapeHtml(p.detail)}</td></tr>`);
+  const rows = (l.preflight ?? []).map((p) => `<tr><td>${escapeHtml(p.name)}</td><td>${p.ok ? "ok" : /vortex/i.test(p.name) ? "optional, not enabled" : "MISSING"}</td><td>${escapeHtml(p.detail)}</td></tr>`);
   const pre = rows.length ? `\n<h3>Preflight</h3>\n<table>\n${rows.join("\n")}\n</table>` : "";
   return `<section id="numbers">\n<h2>Honest numbers</h2>\n<ul>\n${lis.join("\n")}\n</ul>${pre}\n</section>`;
 }
@@ -302,7 +328,7 @@ function footer(l: NightLedger, extras: ReportExtras): string {
   return `<footer id="footer">\n<p>Audit log: <code>${escapeHtml(logPath)}</code></p>\n<p>${escapeHtml(off)}${made}</p>\n</footer>`;
 }
 
-const CSS =
+export const CSS =
   "body{font-family:system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem;line-height:1.5;color:#1b1b1b}" +
   "h1{margin-bottom:.2rem}.verdict{font-size:1.25rem;font-weight:600}section,header,footer{margin:1.5rem 0}" +
   "code,pre{background:#f1f1f1;padding:.1rem .3rem;border-radius:4px;overflow-x:auto}pre{padding:.6rem}" +

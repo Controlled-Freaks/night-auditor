@@ -44,10 +44,30 @@ export interface SelectedFinding {
   source?: IssueSource;
 }
 
+export interface SkippedDetail {
+  key: string;
+  rule: string;
+  file: string;
+  line?: number;
+}
+
 export interface SkippedItem {
   issueKeys: string[];
   reason: string;
+  // Rule, file and line per key; absent on old ledgers.
+  details?: SkippedDetail[];
 }
+
+function detailsOf(keys: string[], issues: SonarIssue[]): SkippedDetail[] {
+  const out: SkippedDetail[] = [];
+  for (const key of keys) {
+    const i = issues.find((x) => x.key === key);
+    if (i) out.push({ key, rule: i.rule, file: i.file, ...(i.line ? { line: i.line } : {}) });
+  }
+  return out;
+}
+
+const skippedItem = (issues: SonarIssue[], keys: string[], reason: string): SkippedItem => ({ issueKeys: keys, reason, details: detailsOf(keys, issues) });
 
 export interface AuditorOutput {
   selected: SelectedFinding[];
@@ -106,7 +126,7 @@ export function rankIssues(input: AuditorInput): AuditorOutput {
   const demoted = new Set((input.memory ?? []).filter(isDemoted).map((m) => patternKey(m.rule, m.file)));
   const candidates: { issue: SonarIssue; score: number; demoted: boolean }[] = [];
   for (const issue of input.issues) {
-    if (!changed.has(issue.file)) skipped.push({ issueKeys: [issue.key], reason: "not in changed files" });
+    if (!changed.has(issue.file)) skipped.push(skippedItem(input.issues, [issue.key], "not in changed files"));
     else candidates.push({ issue, score: SEVERITY_WEIGHT[issue.severity] * confidence(issue.effortMin), demoted: demoted.has(patternKey(issue.rule, issue.file)) });
   }
   candidates.sort(
@@ -135,7 +155,7 @@ export function rankIssues(input: AuditorInput): AuditorOutput {
     });
   }
   for (const { issue } of candidates.slice(cap)) {
-    skipped.push({ issueKeys: [issue.key], reason: "ranked below the maxFindings cap" });
+    skipped.push(skippedItem(input.issues, [issue.key], "ranked below the maxFindings cap"));
   }
   return { selected, skipped };
 }
@@ -171,7 +191,7 @@ export function validateAuditorOutput(raw: unknown, input: AuditorInput): Audito
   for (const s of raw.skipped as unknown[]) {
     if (!isObj(s) || !isStrArr(s.issueKeys) || !isStr(s.reason)) throw new Error("bad skipped item");
     if (!s.issueKeys.every((k) => keys.has(k))) throw new Error("unknown issue key");
-    skipped.push({ issueKeys: s.issueKeys, reason: s.reason });
+    skipped.push(skippedItem(input.issues, s.issueKeys, s.reason));
   }
   return { selected: selected.slice(0, Math.max(0, input.maxFindings)), skipped };
 }

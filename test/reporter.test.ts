@@ -79,7 +79,7 @@ describe("templateProse", () => {
         for (const x of s.sentences) {
           expect(x.factIds.length).toBeGreaterThan(0);
           expect(x.factIds.every((id) => ids.has(id))).toBe(true);
-          expect(x.text.endsWith(`[${x.factIds[0]}]`)).toBe(true);
+          expect(x.text).not.toContain("[");
         }
       }
     }

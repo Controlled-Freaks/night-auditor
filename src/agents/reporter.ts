@@ -1,6 +1,6 @@
 import type { AgentSpec, ModelProvider } from "@future-agi/omega-core";
 import { isBudgetExceeded } from "../runtime/budget.js";
-import type { NightLedger, Prose, ProseSection } from "../tools/report.js";
+import { skippedLines, type NightLedger, type Prose, type ProseSection } from "../tools/report.js";
 import { parseJson, textOf } from "./auditor.js";
 
 export interface Fact {
@@ -25,7 +25,7 @@ export const reporterAgent: AgentSpec = {
   instructions: [
     "You are the reporter. You get a list of facts, each with an id.",
     'Write short prose sections named "summary", "needsYou" and "refused" from the given facts only.',
-    "Every sentence must end with a fact reference in square brackets like [merged:f-abc]. Never state anything the facts do not say.",
+    "Every sentence must list the ids of the facts it uses in factIds. Do not write ids in the text. Never state anything the facts do not say.",
     'Reply with JSON only: {"sections":[{"name":string,"sentences":[{"text":string,"factIds":[string]}]}]}.',
   ].join("\n"),
 };
@@ -46,7 +46,7 @@ export function facts(l: NightLedger): Fact[] {
     if (f.status === "needs_you") out.push({ id: `needs_you:${f.findingId}`, text: `Finding ${f.findingId} (${rule}) needs you: ${f.reason ?? "no reason recorded"}.` });
     for (const g of f.gates) out.push({ id: `gate:${f.findingId}:${g.attempt}`, text: `Gate for ${f.findingId} attempt ${g.attempt} was ${g.status}.` });
   }
-  l.skipped.forEach((s, i) => out.push({ id: `skipped:${i}`, text: `Skipped ${s.issueKeys.join(", ")}: ${s.reason}.` }));
+  skippedLines(l.skipped).forEach((t, i) => out.push({ id: `skipped:${i}`, text: `${t}.` }));
   out.push({
     id: "cost",
     text: `Cost was $${l.cost.omegaUsd.toFixed(2)} Omega plus $${l.cost.tirionUsd.toFixed(2)} Tirion of a $${l.cost.capUsd.toFixed(2)} cap.`,
@@ -81,15 +81,15 @@ export function validateProse(output: unknown, known: Fact[]): Prose {
 export function templateProse(l: NightLedger): Prose {
   const all = facts(l);
   const pick = (prefix: string): Fact[] => all.filter((f) => f.id.startsWith(prefix));
-  const cite = (f: Fact) => ({ text: `${f.text} [${f.id}]`, factIds: [f.id] });
+  const cite = (f: Fact) => ({ text: f.text, factIds: [f.id] });
   const summary = [all[0]!, ...all.filter((f) => f.id === "cost" || f.id.startsWith("crash:") || f.id.startsWith("merged:"))];
   const needs = pick("needs_you:");
   const ref = [...pick("refused:"), ...pick("skipped:")];
   return {
     sections: [
       { name: "summary", sentences: summary.map(cite) },
-      { name: "needsYou", sentences: needs.length > 0 ? needs.map(cite) : [{ text: "Nothing needs you. [F1]", factIds: ["F1"] }] },
-      { name: "refused", sentences: ref.length > 0 ? ref.map(cite) : [{ text: "Nothing was refused or skipped. [F1]", factIds: ["F1"] }] },
+      { name: "needsYou", sentences: needs.length > 0 ? needs.map(cite) : [{ text: "Nothing needs you.", factIds: ["F1"] }] },
+      { name: "refused", sentences: ref.length > 0 ? ref.map(cite) : [{ text: "Nothing was refused or skipped.", factIds: ["F1"] }] },
     ],
   };
 }

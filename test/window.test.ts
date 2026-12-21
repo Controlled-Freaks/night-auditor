@@ -11,7 +11,8 @@ import { tmpDir } from "./helpers.js";
 const UNTIL = Date.now() + 3_600_000;
 const args = (o: Partial<Args> = {}): Args => ({ mode: "live", fake: true, until: UNTIL, ...o });
 const gb = (n: number) => async () => ({ bavail: n * 1024, bsize: 1024 ** 2 });
-const deps = (cap = 6, free = 100): NightDeps => ({ cfg: { forkDir: "x", wtRoot: ".", maxFindings: 1, windowTirionUsd: cap }, statfs: gb(free) }) as unknown as NightDeps;
+const deps = (cap = 6, free = 100): NightDeps =>
+  ({ cfg: { forkDir: "x", wtRoot: ".", maxFindings: 1, windowTirionUsd: cap }, statfs: gb(free), reportsDir: join(runsDir(), "..", "reports") }) as unknown as NightDeps;
 const DAYS = ["2026-01-01", "2026-01-02", "2026-01-03"];
 const listDays = async (): Promise<string[]> => DAYS;
 
@@ -145,6 +146,26 @@ describe("window", () => {
     expect(await runWindow(args(), deps(), { run, listDays, now: c.now, sleep: c.sleep })).toBe(0);
     const [end] = kinds("window.end");
     expect(end).toMatchObject({ nights: 3, merged: 3, refused: 1, needsYou: 1, tirionUsd: 3, omegaUsd: 0 });
+  });
+
+  it("writes reports/index.html listing the window's nights and totals", async () => {
+    tmpDir();
+    const run = async (i: NightInput): Promise<NightResult> => {
+      tirionCost(i.nightId, 1);
+      if (i.day === "2026-01-03") ledger(i.nightId, ["merged", "merged", "refused"]);
+      if (i.day === "2026-01-02") ledger(i.nightId, ["needs_you", "merged"]);
+      return { status: "succeeded", resumed: false };
+    };
+    const c = clock();
+    const d = deps();
+    await runWindow(args(), d, { run, listDays, now: c.now, sleep: c.sleep });
+    const html = readFileSync(join(d.reportsDir!, "index.html"), "utf8");
+    expect(html).toContain('<a href="2026-01-03.html">2026-01-03</a></td><td>n-2026-01-03</td><td>2</td><td>1</td><td>0</td><td>$1.00</td>');
+    expect(html).toContain('<a href="2026-01-02.html">2026-01-02</a></td><td>r-2026-01-02</td><td>1</td><td>0</td><td>1</td><td>$1.00</td>');
+    expect(html).toContain('href="2026-01-01.html"');
+    expect(html).toContain("3 nights, merged 3, refused 1, needs you 1, Tirion $3.00");
+    expect(html).toContain(new Date(UNTIL).toISOString());
+    expect(html).toContain("<style>");
   });
 
   it("ends the window with reason disk low before starting a night", async () => {

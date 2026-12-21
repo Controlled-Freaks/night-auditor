@@ -77,14 +77,14 @@ describe("rankIssues", () => {
   it("caps at maxFindings and skips the rest with a reason", () => {
     const out = rankIssues(input([issue({ key: "1", line: 1 }), issue({ key: "2", line: 2 }), issue({ key: "3", line: 3 })], 2));
     expect(out.selected).toHaveLength(2);
-    expect(out.skipped).toEqual([{ issueKeys: ["3"], reason: "ranked below the maxFindings cap" }]);
+    expect(out.skipped).toEqual([{ issueKeys: ["3"], reason: "ranked below the maxFindings cap", details: [{ key: "3", rule: "js:S1", file: "src/a.ts", line: 3 }] }]);
     expect(rankIssues(input([issue({ key: "1" })], 0)).selected).toEqual([]);
   });
 
   it("skips files outside changedFiles", () => {
     const out = rankIssues(input([issue({ key: "x", file: "src/other.ts" })]));
     expect(out.selected).toEqual([]);
-    expect(out.skipped).toEqual([{ issueKeys: ["x"], reason: "not in changed files" }]);
+    expect(out.skipped).toEqual([{ issueKeys: ["x"], reason: "not in changed files", details: [{ key: "x", rule: "js:S1", file: "src/other.ts", line: 10 }] }]);
   });
 
   it("fills ids, lines and risk", () => {
@@ -129,6 +129,7 @@ describe("runAuditor", () => {
     expect(res.source).toBe("model");
     expect(res.output.selected).toHaveLength(1);
     expect(res.output.selected[0]!.lines).toEqual([10, 12]);
+    expect(res.output.skipped).toEqual([{ issueKeys: ["K2"], reason: "too big", details: [{ key: "K2", rule: "js:S1", file: "src/a.ts", line: 30 }] }]);
     expect(m.calls).toBe(1);
   });
 

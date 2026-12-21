@@ -298,7 +298,7 @@ describe("parseVitestSummary", () => {
     const f = fake([[/--changed/, ok("      Tests  3 failed | 9256 passed | 4 skipped (9425)")]]);
     const r = await localChecks(wtDir(), "abc", undefined, { cfg, exec: f.exec, changed: noTests });
     expect(r.tests.counts).toEqual({ passed: 9256, failed: 3, skipped: 4, total: 9425 });
-    expect(ledgerFields(r).tests).toEqual({ passed: 9256, total: 9425, added: 0 });
+    expect(ledgerFields(r).tests).toEqual({ passed: 9256, total: 9425, added: 0, skipped: 4, failed: 3 });
   });
 });
 
@@ -306,6 +306,6 @@ describe("ledgerFields", () => {
   it("reads the vitest summary and omits checks that did not run", async () => {
     const f = fake([[/--changed/, ok("\u001b[2m Tests \u001b[22m 1 failed | 12 passed (13)")]]);
     const r = await localChecks(wtDir(), "abc", undefined, { cfg, exec: f.exec, changed: noTests });
-    expect(ledgerFields(r)).toEqual({ tests: { passed: 12, total: 13, added: 0 } });
+    expect(ledgerFields(r)).toEqual({ tests: { passed: 12, total: 13, added: 0, skipped: 0, failed: 1 } });
   });
 });

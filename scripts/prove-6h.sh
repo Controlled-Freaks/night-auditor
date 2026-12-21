@@ -29,6 +29,7 @@ OUT=$(jq -Rrn --arg from "$FROM" '
   | ($gaps | map(select(.ok)) | length) as $explained
   | ($gaps | map(select(.ok | not))) as $bad
   | ($bad | map(.gap) | max // 0) as $maxbad
+  | ([range(1; $n) | $L[.].e - $L[. - 1].e] | max // 0) as $maxall
   | ($L | map(select(.kind == "manual")) | length) as $manual
   | ($L | map(select(.kind == "boot")) | length) as $boots
   | ($L | map(select(.kind == "resume")) | length) as $resumes
@@ -37,6 +38,7 @@ OUT=$(jq -Rrn --arg from "$FROM" '
     "|---|---|---|",
     row("span"; $span >= 21600; "\($span / 3600 | hours) h of 6.00 h required, \($n) lines"),
     row("heartbeat gaps"; ($bad | length) == 0; "max unexplained gap \($maxbad) s (limit 120 s), \($explained) explained"),
+    row("max heartbeat gap"; true; "\($maxall) s overall, explained or not"),
     row("manual lines"; $manual == 0; "\($manual) lines of kind manual"),
     row("boots"; true; "\($boots) boot, \($resumes) resume"),
     row("nights"; true; "\($nights) night.end")

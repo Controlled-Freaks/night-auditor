@@ -10,7 +10,7 @@ import { bootId, log, startHeartbeat } from "./runtime/log.js";
 import { reapStale } from "./runtime/reaper.js";
 import { flushTraces, setupTraces } from "./runtime/traces.js";
 import { isFinished, runNight } from "./runtime/runner.js";
-import { doneDays, openWindow, saveWindow, windowTirionUsd, windowTotals } from "./runtime/window.js";
+import { doneDays, openWindow, saveWindow, windowTirionUsd, windowTotals, writeWindowIndex } from "./runtime/window.js";
 import { listActiveDays } from "./tools/intake.js";
 import { freeGb, minFreeOf, round2 } from "./tools/disk.js";
 import { preflight } from "./tools/preflight.js";
@@ -168,6 +168,7 @@ export async function runWindow(args: Args, deps: NightDeps, seams: WindowSeams 
     entry.endedAt = new Date().toISOString();
     entry.tirionUsd = sumNightTirionCost(runsDir(), entry.nightId);
     saveWindow(win);
+    writeWindowIndex(win, deps.reportsDir ?? "reports");
     if (!ok) {
       code = 1;
       break;

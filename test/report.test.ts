@@ -69,7 +69,9 @@ describe("renderReport", () => {
     expect(html).toContain("tests 12/12 passed, 2 added");
     expect(html).toContain("mutants killed 3/4");
     expect(html).toContain("reruns 50/50 green");
-    expect(html).toContain("blocked then fixed");
+    expect(html).toContain("blocked, then fixed and merged");
+    expect(html).toContain("blocked, refix still red, needs you");
+    expect(html).not.toContain("No gate blocked");
     expect(html).toContain("verifier reject");
   });
 
@@ -95,11 +97,20 @@ describe("renderReport", () => {
     expect(html).not.toContain("Preflight");
   });
 
-  it("renders notes with fact tags", () => {
-    const prose = { sections: [{ name: "summary", sentences: [{ text: "One merged.", factIds: ["F1", "cost"] }] }] };
+  it("renders notes as one list with fact ids only in data-facts", () => {
+    const prose = {
+      sections: [
+        { name: "summary", sentences: [{ text: "One merged. [F1]", factIds: ["F1", "cost"] }] },
+        { name: "refused", sentences: [{ text: "Two skipped.", factIds: ["skipped:0"] }] },
+      ],
+    };
     const out = renderReport(base(), { prose, effectsCount: 4, now: "2026-12-21T06:00:00Z" });
     expect(out).toContain('id="notes"');
-    expect(out).toContain('<span class="tag">F1</span>');
+    expect(out).toContain('<p data-facts="F1 cost">One merged.</p>');
+    expect(out).toContain('<p data-facts="skipped:0">Two skipped.</p>');
+    expect(out).not.toContain("[F1]");
+    expect(out).not.toContain("<h3>summary</h3>");
+    expect(out).not.toContain("<h3>refused</h3>");
     expect(out.indexOf('id="notes"')).toBeGreaterThan(out.indexOf('id="header"'));
     expect(out.indexOf('id="notes"')).toBeLessThan(out.indexOf('id="needs-you"'));
     expect(out).toContain("Effects recorded: 4");
@@ -109,6 +120,59 @@ describe("renderReport", () => {
     const l = { ...base(), endedAt: undefined };
     expect(duration(l)).toBe("in progress");
     expect(renderReport(l)).toContain("in progress");
+  });
+});
+
+describe("gate issues, mutation, tests, skipped and preflight", () => {
+  it("lists every finding with an ERROR gate and its issues", () => {
+    const l = base();
+    l.findings[2]!.gates[0]!.issues = [{ rule: "js:S1", file: "src/c.ts", line: 7, message: "bad <thing>" }];
+    const out = renderReport(l);
+    expect(out).toContain("f-merged0001: blocked, then fixed and merged");
+    expect(out).toContain("f-needs00001: blocked, refix still red, needs you");
+    expect(out).toContain("<li>src/c.ts:7 js:S1 bad &lt;thing&gt;</li>");
+    expect(out).not.toContain("f-refused001: blocked");
+    const none = renderReport({ ...l, findings: [l.findings[1]!] });
+    expect(none).toContain("No gate blocked a fix tonight.");
+  });
+
+  it("says no mutants when the total is 0", () => {
+    const l = base();
+    l.findings[0]!.mutation = { killed: 0, total: 0 };
+    const out = renderReport(l);
+    expect(out).toContain("no mutants on the changed lines");
+    expect(out).not.toContain("mutants killed 0/0");
+  });
+
+  it("prints passed, skipped and failed tests, and still renders old ledgers", () => {
+    const l = base();
+    l.findings[0]!.tests = { passed: 9, total: 12, added: 2, skipped: 2, failed: 1 };
+    expect(renderReport(l)).toContain("tests 9 passed, 2 skipped, 1 failed, 2 added");
+    expect(renderReport(base())).toContain("tests 12/12 passed, 2 added");
+  });
+
+  it("renders skipped issues as rule file:lines and falls back to a count", () => {
+    const l = base();
+    const d = (key: string, line: number, rule = "js:S1", file = "src/a.ts") => ({ key, rule, file, line });
+    l.skipped = [
+      { issueKeys: ["AaKSa94fi3wRhyAglj_j"], reason: "ranked below the maxFindings cap", details: [d("AaKSa94fi3wRhyAglj_j", 4)] },
+      { issueKeys: ["Bb"], reason: "ranked below the maxFindings cap", details: [d("Bb", 9)] },
+      { issueKeys: ["Cc"], reason: "ranked below the maxFindings cap", details: [d("Cc", 2, "js:S2", "src/b.ts")] },
+    ];
+    const out = renderReport(l);
+    expect(out).toContain("Skipped js:S1 src/a.ts:4, 9; js:S2 src/b.ts:2: ranked below the maxFindings cap");
+    expect(out).not.toContain("AaKSa94");
+    const old = renderReport({ ...l, skipped: [{ issueKeys: ["RawKey1", "RawKey2"], reason: "not in changed files" }] });
+    expect(old).toContain("Skipped 2 issues: not in changed files");
+    expect(old).not.toContain("RawKey1");
+  });
+
+  it("shows the Vortex preflight row as optional", () => {
+    const l = base();
+    l.preflight = [{ name: "tirion vortex status", ok: false, detail: "exit 1" }];
+    const out = renderReport(l);
+    expect(out).toContain("<td>optional, not enabled</td>");
+    expect(out).not.toContain("MISSING");
   });
 });
 
