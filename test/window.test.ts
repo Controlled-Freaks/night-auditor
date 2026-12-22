@@ -177,6 +177,21 @@ describe("window", () => {
     expect(kinds("window.end")[0].reason).toBe("disk low");
   });
 
+  it("skips days an earlier window already finished", async () => {
+    tmpDir();
+    const seen: NightInput[] = [];
+    const isFinished = (n: string): boolean => n.endsWith("2026-01-03");
+    expect(await runWindow(args(), deps(), { run: fakeRun(seen), listDays, isFinished })).toBe(0);
+    expect(seen.map((s) => s.day)).toEqual(["2026-01-02", "2026-01-01"]);
+  });
+
+  it("runs every day when none is finished", async () => {
+    tmpDir();
+    const seen: NightInput[] = [];
+    expect(await runWindow(args(), deps(), { run: fakeRun(seen), listDays, isFinished: () => false })).toBe(0);
+    expect(seen.map((s) => s.day)).toEqual(["2026-01-03", "2026-01-02", "2026-01-01"]);
+  });
+
   it("ends at once when no day is left or until has passed", async () => {
     tmpDir();
     const seen: NightInput[] = [];

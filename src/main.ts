@@ -107,6 +107,7 @@ export interface WindowSeams {
   dbPath?: string;
   run?: RunNight;
   listDays?: (forkDir: string) => Promise<string[]>;
+  isFinished?: (night: string) => boolean;
   setNight?: (night: string) => void;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
@@ -121,6 +122,7 @@ export async function runWindow(args: Args, deps: NightDeps, seams: WindowSeams 
   const until = args.until!;
   const run = seams.run ?? runNight;
   const listDays = seams.listDays ?? ((dir: string) => listActiveDays(dir, 120));
+  const finished = seams.isFinished ?? isFinished;
   const now = seams.now ?? Date.now;
   const sleep = seams.sleep ?? realSleep;
   const { win, reused } = openWindow(until);
@@ -153,10 +155,12 @@ export async function runWindow(args: Args, deps: NightDeps, seams: WindowSeams 
         break;
       }
       const seen = win.nights.map((n) => n.day);
-      const days = (await listDays(cfg.forkDir)).filter((d) => !seen.includes(d)).reverse();
+      const nightMode = win.nights.length === 0 ? firstMode : "replay";
+      // Skip days an earlier window already finished for the mode this night would use.
+      const days = (await listDays(cfg.forkDir)).filter((d) => !seen.includes(d) && !finished(nightIdOf(nightMode, d))).reverse();
       const day = win.nights.length === 0 && args.day ? args.day : days[0];
       if (!day) break;
-      const nightId = win.nights.length === 0 && args.night ? args.night : nightIdOf(win.nights.length === 0 ? firstMode : "replay", day);
+      const nightId = win.nights.length === 0 && args.night ? args.night : nightIdOf(nightMode, day);
       entry = { nightId, day, status: "running", startedAt: new Date().toISOString(), tirionUsd: 0 };
       win.nights.push(entry);
     }
