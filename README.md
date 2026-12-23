@@ -102,6 +102,28 @@ Stop everything (runner and any Tirion process): `scripts/stop.sh`.
 - Morning reports are in `reports/` (one HTML file per day).
 - SonarQube Cloud projects: this repo is `Controlled-Freaks_night-auditor`, the audited fork is `Controlled-Freaks_svelte`, both in the `controlled-freaks` organization.
 
+## Results from the runs
+
+Every number here comes from the committed logs.
+
+- Committed evidence: `runs/windows/` holds the window logs (JSON lines) and their state files. `runs/plug-real-1/night.log` is the real pull-the-plug run. `reports/` holds the morning reports and `reports/index.html` is the window index.
+- Window 1 (`runs/windows/window-1-2026-12-20.log`): 17 replay nights of real upstream Svelte days, 19 fixes merged, 14 refused, 8 needs you. Tirion cost USD 6.08 and Omega cost USD 1.76. The longest gap between log lines was 0 s over 120 s. It stopped early because the USD 6 window cap ran out. That is why budget pacing to `--until` was added.
+- Window 2 (`runs/windows/window-2-2026-12-22.log`, prove-6h output in `runs/windows/window-2-2026-12-22.prove6h.txt`): 0 manual lines, 1 boot, 17 `night.end` lines. It has two honest problems.
+  - All 17 nights had already finished in window 1. They resumed from their saved checkpoints in milliseconds and no new fixes were made. Their old cost then held the paced budget, so most of the window is heartbeats while it waited. The fix is commit 4bb3d16: a new window skips days an earlier window finished.
+  - The laptop went to sleep on battery from 13:04 to 14:07 IST. That is a 3768 s gap, so prove-6h reports FAIL on the heartbeat gap check.
+- Window 3 (`runs/windows/window-3-2026-12-22.partial.log`): started 22 Dec 20:17 IST after that fix and did real new work. On the live night n-2026-12-22, the Sonar gate was OK on one fix, and a second fix was committed and pushed. Then the process stopped at 20:35 IST when my terminal session closed. It is committed as a partial log. I do not claim it as a 6 h run.
+- Pull the plug (`runs/plug-real-1/night.log`, 20 Dec): I killed the runner and Tirion with `kill -9` in the middle of a fix (09:24:12Z) and restarted. The night resumed from superstep 5 at 09:24:32Z and the same Tirion session was reopened. There was no duplicate commit or PR. The night ended succeeded with `resumed=true`.
+- Across all runs, the audited fork `Controlled-Freaks/svelte` has 34 fix PRs opened by Night Auditor: 26 merged after a green SonarQube gate, 6 closed, 2 open.
+- The first red gate was PR 23 (18 Dec replay). `new_reliability_rating` failed on issues in a test file Tirion added. The refix was blind and stayed red, so it went to needs you. The refix prompt now includes the PR's Sonar issues.
+
+| Run | When (IST) | Span | Nights | Merged | Refused | Needs you | Tirion USD | prove-6h |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Window 1 | 20 Dec 22:00 to 21 Dec 01:29 | 3.49 h | 17 | 19 | 14 | 8 | 6.08 | span FAIL 3.49 h, gaps PASS |
+| Window 2 | 22 Dec 10:35 to 16:56 | 6.34 h | 17 | 0 new (replayed) | 0 new (replayed) | 0 new (replayed) | 0.00 new | span PASS 6.34 h, gaps FAIL 3768 s |
+| Window 3 | 22 Dec from 20:17 to 20:35 | partial | 1 live night | in progress when stopped | in progress when stopped | in progress when stopped | 0.34 | partial |
+
+The qualifying run I would point to is the combination above, and I would rather show the gaps than hide them.
+
 ## Budget and safety
 
 - Tirion: per-session cap of USD 1.50, and a nightly cap (`tirionNightUsd`, 6 in `config/night.json`). Past it, Tirion is not called again that night.
@@ -126,3 +148,5 @@ Stop everything (runner and any Tirion process): `scripts/stop.sh`.
 ## AI tools used
 
 Claude Code used for planning and review; all project code written by Tirion.
+
+The demo video narration was generated locally with Chatterbox (open-source text-to-speech); all footage is from real runs.

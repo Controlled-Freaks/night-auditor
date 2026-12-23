@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night audit for 2026-12-14</title>
+<style>body{font-family:system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem;line-height:1.5;color:#1b1b1b}h1{margin-bottom:.2rem}.verdict{font-size:1.25rem;font-weight:600}section,header,footer{margin:1.5rem 0}code,pre{background:#f1f1f1;padding:.1rem .3rem;border-radius:4px;overflow-x:auto}pre{padding:.6rem}.tag{font-size:.7rem;background:#e4ecf7;border-radius:3px;padding:0 .3rem}li{margin:.3rem 0}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2rem .5rem;text-align:left}</style>
+</head>
+<body>
+<header id="header">
+<h1>Night audit for 2026-12-14</h1>
+<p class="verdict">1 discrepancy needs the manager.</p>
+<p>Night r-2026-12-14 (replay) on Controlled-Freaks/svelte. Hours worked: 0h 5m.</p>
+<p id="feed">Yesterday&#39;s new code had 0 Sonar issues across 1413 new lines; tonight worked on 3 older issues in files the day touched.</p>
+<p>Omega $0.96 + Tirion $0.19 = $1.15 of $16.00 cap</p>
+</header>
+<section id="notes">
+<h2>Notes</h2>
+<h3>summary</h3>
+<p>Three findings were selected, none were merged, two were refused, and one needs your attention. <span class="tag">F1</span></p>
+<p>Thirty-seven findings were skipped because they ranked below the maxFindings cap. <span class="tag">F1</span></p>
+<p>The run cost $0.95 for Omega plus $0.19 for Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
+<h3>needsYou</h3>
+<p>Finding f-639a8bdb92 (javascript:S6861) needs your input because Tirion made no changes. <span class="tag">needs_you:f-639a8bdb92</span></p>
+<h3>refused</h3>
+<p>Finding f-b42f4ae736 (javascript:S6861) was refused because the change does not fix it: S6861 maps to eslint-plugin-import&#39;s no-mutable-exports, which flags `let x; export { x }` just as it flags `export let x`, since the rule resolves export specifiers back to their let declaration. <span class="tag">refused:f-b42f4ae736</span></p>
+<p>Finding f-1ad2896c23 (javascript:S6861) was refused because it points to line 75, which is the JSDoc `@type {Batch | null}` comment rather than a declaration, while the change is at line 77, and no line-drift explanation was given. <span class="tag">refused:f-1ad2896c23</span></p>
+</section>
+<section id="needs-you">
+<h2>Needs you</h2>
+<ul>
+<li>Tirion made no changes (packages/svelte/src/internal/client/reactivity/batch.js:94, source touched-file backlog)</li>
+</ul>
+
+</section>
+<section id="reconciled">
+<h2>Reconciled (merged)</h2>
+<p>Nothing merged.</p>
+</section>
+<section id="refused">
+<h2>Refused and why</h2>
+<ul>
+<li>javascript:S6861 packages/svelte/src/internal/client/reactivity/batch.js [source touched-file backlog]: The change does not fix the finding. S6861 maps to eslint-plugin-import&#39;s `no-mutable-exports`, which flags `let x; export { x }` exactly as it flags `export let x`. The rule resolves export specifiers back to their `let` declaration.</li>
+<li>javascript:S6861 packages/svelte/src/internal/client/reactivity/batch.js [source touched-file backlog]: The finding points to line 75, but in the diff&#39;s own numbering line 75 is the JSDoc `@type {Batch | null}` comment, not a declaration. The change is at line 77. S6861 reports on the exported `let` declaration itself, so line 75 does not identify `processing_batch` without a line-drift explanation, and none was given.</li>
+<li>Skipped AaKSa926i3wRhyAglj-g: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-h: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-i: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-j: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-k: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-l: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-n: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-o: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-p: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-q: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-r: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92qi3wRhyAglj-Y: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92Oi3wRhyAglj-S: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa93fi3wRhyAglj-u: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa93fi3wRhyAglj-v: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa93fi3wRhyAglj-w: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa93fi3wRhyAglj-x: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa93fi3wRhyAglj-y: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa93fi3wRhyAglj-z: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa93fi3wRhyAglj-0: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa95Si3wRhyAglkAT: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa95Si3wRhyAglkAU: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa95Si3wRhyAglkAV: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa90ii3wRhyAglj9p: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa90fi3wRhyAglj9o: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa90qi3wRhyAglj9r: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa90qi3wRhyAglj9s: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91qi3wRhyAglj92: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92Hi3wRhyAglj-L: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92Hi3wRhyAglj-M: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92Hi3wRhyAglj-O: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-m: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92qi3wRhyAglj-Z: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa93fi3wRhyAglj-5: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa93fi3wRhyAglj-8: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa95Di3wRhyAglkAJ: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa95Di3wRhyAglkAK: ranked below the maxFindings cap</li>
+</ul>
+</section>
+<section id="gate-history">
+<h2>Gate history</h2>
+<p>No gate blocked a fix tonight.</p>
+</section>
+<section id="sonar">
+<h2>Sonar deltas</h2>
+<table>
+<tr><th>Fix</th><th>Issues targeted</th><th>Gate</th><th>New issues on the fix PR (gate new_violations)</th></tr>
+<tr><td>javascript:S6861 packages/svelte/src/internal/client/reactivity/batch.js [source touched-file backlog]</td><td>Sonar unavailable</td><td></td><td></td></tr>
+<tr><td>javascript:S6861 packages/svelte/src/internal/client/reactivity/batch.js [source touched-file backlog]</td><td>Sonar unavailable</td><td></td><td></td></tr>
+<tr><td>javascript:S6861 packages/svelte/src/internal/client/reactivity/batch.js [source touched-file backlog]</td><td>Sonar unavailable</td><td></td><td></td></tr>
+</table>
+</section>
+<section id="timeline">
+<h2>Night timeline</h2>
+<svg viewBox="0 0 720 140" width="100%" role="img" aria-label="Night timeline" xmlns="http://www.w3.org/2000/svg">
+<text x="4" y="42" font-size="10">night</text>
+<text x="4" y="64" font-size="10">...6-12-14--f-b42f4ae736</text>
+<text x="4" y="86" font-size="10">...6-12-14--f-1ad2896c23</text>
+<text x="4" y="108" font-size="10">...6-12-14--f-639a8bdb92</text>
+<rect x="615.8" y="31" width="2.6" height="14" fill="#64748b"><title>intake ok 13s</title></rect>
+<rect x="618.4" y="31" width="18.9" height="14" fill="#64748b"><title>wait_baseline ok 93s</title></rect>
+<rect x="637.4" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 3s</title></rect>
+<rect x="637.9" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 10s</title></rect>
+<rect x="639.9" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
+<rect x="639.9" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="639.9" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="640.4" y="53" width="11.0" height="14" fill="#64748b"><title>fix ok 54s</title></rect>
+<rect x="651.4" y="53" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="652.0" y="53" width="19.7" height="14" fill="#64748b"><title>local_checks ok 97s</title></rect>
+<rect x="671.7" y="53" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
+<rect x="671.7" y="53" width="2.2" height="14" fill="#f59e0b"><title>verifier refused 11s</title></rect>
+<rect x="673.9" y="53" width="2.0" height="14" fill="#f59e0b"><title>refuse refused 0s</title></rect>
+<rect x="673.9" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
+<rect x="674.7" y="75" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="674.7" y="75" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="675.2" y="75" width="6.7" height="14" fill="#64748b"><title>fix ok 33s</title></rect>
+<rect x="681.9" y="75" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="682.5" y="75" width="16.2" height="14" fill="#64748b"><title>local_checks ok 80s</title></rect>
+<rect x="698.7" y="75" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
+<rect x="698.7" y="75" width="3.3" height="14" fill="#f59e0b"><title>verifier refused 16s</title></rect>
+<rect x="702.0" y="75" width="2.0" height="14" fill="#f59e0b"><title>refuse refused 0s</title></rect>
+<rect x="702.0" y="75" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
+<rect x="702.9" y="97" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="702.9" y="97" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="703.3" y="97" width="5.6" height="14" fill="#64748b"><title>fix ok 28s</title></rect>
+<rect x="708.9" y="97" width="2.0" height="14" fill="#f59e0b"><title>commit_push needs_you 0s</title></rect>
+<rect x="709.0" y="97" width="2.0" height="14" fill="#f59e0b"><title>needs_you needs_you 0s</title></rect>
+<rect x="709.0" y="97" width="2.0" height="14" fill="#64748b"><title>cleanup ok 2s</title></rect>
+<rect x="709.3" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 3s</title></rect>
+<line x1="150.0" y1="22" x2="150.0" y2="120" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
+<text x="150" y="134" font-size="10">16:30:01</text>
+<text x="710" y="134" font-size="10" text-anchor="end">17:15:55 UTC</text>
+</svg>
+<p><span style="color:#2563eb">| boot</span> <span style="color:#16a34a">| resumed</span> <span style="color:#dc2626">| plug</span> (grey bars are steps, amber bars ended in a non-ok status)</p>
+</section>
+<section id="memory">
+<h2>Memory</h2>
+<ul>
+<li>Pattern javascript:S6861 in packages/svelte/src/internal/client/reactivity/batch.js was refused (The change does not fix the finding. S6861 maps to eslint-plugin-import&#39;s `no-mutable-exports`, which flags `let x; e...). Totals: merged 1, refused 2, needs you 0, false positive 0. It ranks lower from now on.</li>
+<li>Pattern javascript:S6861 in packages/svelte/src/internal/client/reactivity/batch.js was refused (The finding points to line 75, but in the diff&#39;s own numbering line 75 is the JSDoc `@type {Batch | null}` comment, n...). Totals: merged 1, refused 3, needs you 0, false positive 0.</li>
+<li>Pattern javascript:S6861 in packages/svelte/src/internal/client/reactivity/batch.js needs you (Tirion made no changes). Totals: merged 1, refused 3, needs you 1, false positive 0.</li>
+</ul>
+</section>
+<section id="replay-score">
+<h2>Replay score</h2>
+<p>0 of 3 flagged findings were later touched upstream.</p>
+<p>Touched later is weak evidence: upstream may have changed those lines for any reason, so it does not prove the finding was real.</p>
+</section>
+<section id="numbers">
+<h2>Honest numbers</h2>
+<ul>
+<li>Selected: 3</li>
+<li>Merged: 0</li>
+<li>Refused: 2</li>
+<li>Needs you: 1</li>
+<li>Pending: 0</li>
+<li>Skipped: 37</li>
+<li>Auditor source: deterministic fallback</li>
+<li>Cost per merged finding: n/a (nothing merged)</li>
+<li>Effects recorded: 17</li>
+</ul>
+<h3>Preflight</h3>
+<table>
+<tr><td>node</td><td>ok</td><td>v26.5.0 (needs 22.18 or newer)</td></tr>
+<tr><td>pnpm</td><td>ok</td><td>10.26.1</td></tr>
+<tr><td>gh auth</td><td>ok</td><td>logged in</td></tr>
+<tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
+<tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
+<tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
+<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
+<tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
+<tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
+<tr><td>path: pnpm</td><td>ok</td><td>/opt/homebrew/bin/pnpm</td></tr>
+<tr><td>path: npx</td><td>ok</td><td>/opt/homebrew/bin/npx</td></tr>
+<tr><td>path: sh</td><td>ok</td><td>/bin/sh</td></tr>
+<tr><td>path: jq</td><td>ok</td><td>/usr/bin/jq</td></tr>
+<tr><td>path: tirion</td><td>ok</td><td>/Users/komalvardhanlolugu/.local/bin/tirion</td></tr>
+</table>
+</section>
+<footer id="footer">
+<p>Audit log: <code>runs/r-2026-12-14/night.log</code></p>
+<p>Night auditor off shift 17:15. Generated 2026-12-20T17:15:55.708Z.</p>
+</footer>
+</body>
+</html>

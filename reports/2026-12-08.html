@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night audit for 2026-12-08</title>
+<style>body{font-family:system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem;line-height:1.5;color:#1b1b1b}h1{margin-bottom:.2rem}.verdict{font-size:1.25rem;font-weight:600}section,header,footer{margin:1.5rem 0}code,pre{background:#f1f1f1;padding:.1rem .3rem;border-radius:4px;overflow-x:auto}pre{padding:.6rem}.tag{font-size:.7rem;background:#e4ecf7;border-radius:3px;padding:0 .3rem}li{margin:.3rem 0}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2rem .5rem;text-align:left}</style>
+</head>
+<body>
+<header id="header">
+<h1>Night audit for 2026-12-08</h1>
+<p class="verdict">No discrepancy needs the manager, but not everything was merged.</p>
+<p>Night r-2026-12-08 (replay) on Controlled-Freaks/svelte. Hours worked: 0h 11m.</p>
+<p id="feed">Yesterday&#39;s new code had 0 Sonar issues across 3 new lines; tonight worked on 3 older issues from the main branch backlog.</p>
+<p>Omega $1.35 + Tirion $0.25 = $1.60 of $16.00 cap</p>
+</header>
+<section id="notes">
+<h2>Notes</h2>
+<h3>summary</h3>
+<p>Three findings were selected, two were merged, one was refused, and none are pending. <span class="tag">F1</span></p>
+<p>Finding f-f62ea85c32 (javascript:S3516) was merged after its gate passed on attempt 1. <span class="tag">merged:f-f62ea85c32</span> <span class="tag">gate:f-f62ea85c32:1</span></p>
+<p>Finding f-cb7cd84535 (javascript:S2871) was merged after its gate passed on attempt 1. <span class="tag">merged:f-cb7cd84535</span> <span class="tag">gate:f-cb7cd84535:1</span></p>
+<p>Thirty-seven findings were skipped because they ranked below the maxFindings cap. <span class="tag">F1</span> <span class="tag">skipped:0</span></p>
+<p>The run cost $1.35 Omega plus $0.25 Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
+<h3>needsYou</h3>
+<p>No findings currently need your input. <span class="tag">F1</span></p>
+<h3>refused</h3>
+<p>Finding f-4ba47d854e (javascript:S3516) was refused because tests failed. <span class="tag">refused:f-4ba47d854e</span></p>
+</section>
+<section id="needs-you">
+<h2>Needs you</h2>
+<p>Nothing needs you.</p>
+</section>
+<section id="reconciled">
+<h2>Reconciled (merged)</h2>
+<ul>
+<li><strong>javascript:S3516</strong> | packages/svelte/src/internal/client/reactivity/props.js:137-137 | source backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/40/files">diff</a> | 2 files, +18 -3 | tests 7344/7375 passed, 1 added | mutants killed 4/4 (before tests 3/4) | test step added a test | reruns 50/50 green | verifier pass: The source diff matches the finding. `deleteProperty` in `legacy_rest_props_handler` now has one `return true` instead of two early-exit returns. S3516 targets functions with several returns that all yield the same value, so a single return should clear it.</li>
+<li><strong>javascript:S2871</strong> | packages/svelte/src/compiler/phases/2-analyze/visitors/BindDirective.js:55-55 | source backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/41/files">diff</a> | 1 files, +1 -1 | tests 8463/8501 passed, 0 added | mutants killed 1/1 | verifier pass: The diff is a single-line change at the flagged location. It replaces `.sort()` with `.sort((a, b) =&gt; a.localeCompare(b))`, which is exactly what S2871 asks for.</li>
+</ul>
+</section>
+<section id="refused">
+<h2>Refused and why</h2>
+<ul>
+<li>javascript:S3516 packages/svelte/src/internal/client/dev/tracing.js [source backlog]: tests failed</li>
+<li>Skipped AaKSa98ki3wRhyAglkAj: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAk: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAl: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAm: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAn: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAo: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAp: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAq: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAr: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAs: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAt: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa94Ci3wRhyAglj_U: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa94Ci3wRhyAglj_V: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa94Ci3wRhyAglj_W: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa916i3wRhyAglj-E: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92Ci3wRhyAglj-J: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91zi3wRhyAglj9-: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91zi3wRhyAglj9_: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91xi3wRhyAglj94: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91xi3wRhyAglj95: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91xi3wRhyAglj96: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa914i3wRhyAglj-D: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92qi3wRhyAglj-Y: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92Oi3wRhyAglj-S: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-e: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-f: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-g: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-h: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-i: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-j: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-k: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-l: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-n: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-o: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-p: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-q: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-r: ranked below the maxFindings cap</li>
+</ul>
+</section>
+<section id="gate-history">
+<h2>Gate history</h2>
+<p>No gate blocked a fix tonight.</p>
+</section>
+<section id="sonar">
+<h2>Sonar deltas</h2>
+<table>
+<tr><th>Fix</th><th>Issues targeted</th><th>Gate</th><th>New issues on the fix PR (gate new_violations)</th></tr>
+<tr><td>javascript:S3516 packages/svelte/src/internal/client/dev/tracing.js [source backlog]</td><td>Sonar unavailable</td><td></td><td></td></tr>
+<tr><td>javascript:S3516 packages/svelte/src/internal/client/reactivity/props.js [source backlog]</td><td>1</td><td>OK</td><td>n/a</td></tr>
+<tr><td>javascript:S2871 packages/svelte/src/compiler/phases/2-analyze/visitors/BindDirective.js [source backlog]</td><td>1</td><td>OK</td><td>n/a</td></tr>
+</table>
+</section>
+<section id="timeline">
+<h2>Night timeline</h2>
+<svg viewBox="0 0 720 140" width="100%" role="img" aria-label="Night timeline" xmlns="http://www.w3.org/2000/svg">
+<text x="4" y="42" font-size="10">night</text>
+<text x="4" y="64" font-size="10">...6-12-08--f-4ba47d854e</text>
+<text x="4" y="86" font-size="10">...6-12-08--f-f62ea85c32</text>
+<text x="4" y="108" font-size="10">...6-12-08--f-cb7cd84535</text>
+<rect x="649.7" y="31" width="2.0" height="14" fill="#64748b"><title>intake ok 13s</title></rect>
+<rect x="650.6" y="31" width="8.6" height="14" fill="#64748b"><title>wait_baseline ok 122s</title></rect>
+<rect x="659.2" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 2s</title></rect>
+<rect x="659.3" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 9s</title></rect>
+<rect x="660.0" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
+<rect x="660.0" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="660.0" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="660.1" y="53" width="2.0" height="14" fill="#64748b"><title>fix ok 27s</title></rect>
+<rect x="662.0" y="53" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="662.2" y="53" width="2.0" height="14" fill="#64748b"><title>local_checks ok 19s</title></rect>
+<rect x="663.5" y="53" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
+<rect x="663.6" y="53" width="2.0" height="14" fill="#f59e0b"><title>verifier refused 0s</title></rect>
+<rect x="663.6" y="53" width="2.0" height="14" fill="#f59e0b"><title>refuse refused 0s</title></rect>
+<rect x="663.6" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
+<rect x="663.9" y="75" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="663.9" y="75" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="664.0" y="75" width="2.0" height="14" fill="#64748b"><title>fix ok 29s</title></rect>
+<rect x="666.0" y="75" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="666.2" y="75" width="6.2" height="14" fill="#64748b"><title>local_checks ok 88s</title></rect>
+<rect x="672.5" y="75" width="9.6" height="14" fill="#64748b"><title>write_tests ok 137s</title></rect>
+<rect x="682.1" y="75" width="2.0" height="14" fill="#64748b"><title>verifier ok 12s</title></rect>
+<rect x="683.0" y="75" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
+<rect x="683.2" y="75" width="8.6" height="14" fill="#64748b"><title>gate ok 123s</title></rect>
+<rect x="691.9" y="75" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
+<rect x="692.2" y="75" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
+<rect x="692.5" y="97" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="692.5" y="97" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="692.6" y="97" width="2.0" height="14" fill="#64748b"><title>fix ok 22s</title></rect>
+<rect x="694.2" y="97" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="694.4" y="97" width="7.2" height="14" fill="#64748b"><title>local_checks ok 102s</title></rect>
+<rect x="701.6" y="97" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
+<rect x="701.6" y="97" width="2.0" height="14" fill="#64748b"><title>verifier ok 11s</title></rect>
+<rect x="702.4" y="97" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
+<rect x="702.6" y="97" width="6.5" height="14" fill="#64748b"><title>gate ok 92s</title></rect>
+<rect x="709.1" y="97" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
+<rect x="709.5" y="97" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
+<rect x="709.8" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 3s</title></rect>
+<line x1="150.0" y1="22" x2="150.0" y2="120" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
+<text x="150" y="134" font-size="10">16:30:01</text>
+<text x="710" y="134" font-size="10" text-anchor="end">18:42:33 UTC</text>
+</svg>
+<p><span style="color:#2563eb">| boot</span> <span style="color:#16a34a">| resumed</span> <span style="color:#dc2626">| plug</span> (grey bars are steps, amber bars ended in a non-ok status)</p>
+</section>
+<section id="memory">
+<h2>Memory</h2>
+<ul>
+<li>Pattern javascript:S3516 in packages/svelte/src/internal/client/dev/tracing.js was refused (tests failed). Totals: merged 0, refused 2, needs you 0, false positive 0. It ranks lower from now on.</li>
+<li>Pattern javascript:S3516 in packages/svelte/src/internal/client/reactivity/props.js was merged. Totals: merged 1, refused 1, needs you 0, false positive 1.</li>
+<li>Pattern javascript:S2871 in packages/svelte/src/compiler/phases/2-analyze/visitors/BindDirective.js was merged. Totals: merged 1, refused 1, needs you 0, false positive 0.</li>
+</ul>
+</section>
+<section id="replay-score">
+<h2>Replay score</h2>
+<p>0 of 3 flagged findings were later touched upstream.</p>
+<p>Touched later is weak evidence: upstream may have changed those lines for any reason, so it does not prove the finding was real.</p>
+</section>
+<section id="numbers">
+<h2>Honest numbers</h2>
+<ul>
+<li>Selected: 3</li>
+<li>Merged: 2</li>
+<li>Refused: 1</li>
+<li>Needs you: 0</li>
+<li>Pending: 0</li>
+<li>Skipped: 37</li>
+<li>Auditor source: deterministic fallback</li>
+<li>Cost per merged finding: $0.80</li>
+<li>Effects recorded: 26</li>
+</ul>
+<h3>Preflight</h3>
+<table>
+<tr><td>node</td><td>ok</td><td>v26.5.0 (needs 22.18 or newer)</td></tr>
+<tr><td>pnpm</td><td>ok</td><td>10.26.1</td></tr>
+<tr><td>gh auth</td><td>ok</td><td>logged in</td></tr>
+<tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
+<tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
+<tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
+<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
+<tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
+<tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
+<tr><td>path: pnpm</td><td>ok</td><td>/opt/homebrew/bin/pnpm</td></tr>
+<tr><td>path: npx</td><td>ok</td><td>/opt/homebrew/bin/npx</td></tr>
+<tr><td>path: sh</td><td>ok</td><td>/bin/sh</td></tr>
+<tr><td>path: jq</td><td>ok</td><td>/usr/bin/jq</td></tr>
+<tr><td>path: tirion</td><td>ok</td><td>/Users/komalvardhanlolugu/.local/bin/tirion</td></tr>
+</table>
+</section>
+<footer id="footer">
+<p>Audit log: <code>runs/r-2026-12-08/night.log</code></p>
+<p>Night auditor off shift 18:42. Generated 2026-12-20T18:42:33.731Z.</p>
+</footer>
+</body>
+</html>

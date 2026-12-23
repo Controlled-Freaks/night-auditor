@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night audit for 2026-12-13</title>
+<style>body{font-family:system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem;line-height:1.5;color:#1b1b1b}h1{margin-bottom:.2rem}.verdict{font-size:1.25rem;font-weight:600}section,header,footer{margin:1.5rem 0}code,pre{background:#f1f1f1;padding:.1rem .3rem;border-radius:4px;overflow-x:auto}pre{padding:.6rem}.tag{font-size:.7rem;background:#e4ecf7;border-radius:3px;padding:0 .3rem}li{margin:.3rem 0}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2rem .5rem;text-align:left}</style>
+</head>
+<body>
+<header id="header">
+<h1>Night audit for 2026-12-13</h1>
+<p class="verdict">1 discrepancy needs the manager.</p>
+<p>Night r-2026-12-13 (replay) on Controlled-Freaks/svelte. Hours worked: 0h 13m.</p>
+<p id="feed">Yesterday&#39;s new code had 0 Sonar issues across 1117 new lines; tonight worked on 3 older issues in files the day touched.</p>
+<p>Omega $1.03 + Tirion $0.39 = $1.42 of $16.00 cap</p>
+</header>
+<section id="notes">
+<h2>Notes</h2>
+<h3>summary</h3>
+<p>Three findings were selected, two were merged, one needs your attention, and four were skipped. <span class="tag">F1</span></p>
+<p>Findings f-f59106acff and f-3afb6112c5, both javascript:S9383, were merged. <span class="tag">merged:f-f59106acff</span> <span class="tag">merged:f-3afb6112c5</span></p>
+<p>The gate for each merged finding passed on attempt 1. <span class="tag">gate:f-f59106acff:1</span> <span class="tag">gate:f-3afb6112c5:1</span></p>
+<p>The total cost was $1.02 Omega plus $0.39 Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
+<h3>needsYou</h3>
+<p>Finding f-d365d77256 (javascript:S3403) needs you because Tirion made no changes. <span class="tag">needs_you:f-d365d77256</span></p>
+<h3>refused</h3>
+<p>No findings were refused. <span class="tag">F1</span></p>
+<p>Finding AaKSa95Ki3wRhyAglkAS (S6861) was skipped because it has been refused 4 times across files in memory, so this pattern is avoided. <span class="tag">skipped:0</span></p>
+</section>
+<section id="needs-you">
+<h2>Needs you</h2>
+<ul>
+<li>Tirion made no changes (packages/svelte/src/internal/client/reactivity/async.js:292, source touched-file backlog)</li>
+</ul>
+
+</section>
+<section id="reconciled">
+<h2>Reconciled (merged)</h2>
+<ul>
+<li><strong>javascript:S9383</strong> | packages/svelte/src/internal/client/reactivity/async.js:69-69 | source touched-file backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/31/files">diff</a> | 4 files, +79 -13 | tests 7794/7827 passed, 3 added | mutants killed 6/6 (before tests 4/6) | test step added a test | reruns 50/50 green | verifier pass: The source change only adds `void` before the existing `p.then(...).finally(decrement_pending)` chain in `flatten`. The rest is `rsvelte format` re-indentation, and there is no semantic change. Rejection behaviour is unchanged, as the claim says.</li>
+<li><strong>javascript:S9383</strong> | packages/svelte/src/internal/client/reactivity/async.js:456-456 | source touched-file backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/32/files">diff</a> | 1 files, +1 -1 | tests 7792/7825 passed, 0 added | mutants killed 0/0 | verifier pass: The diff matches the claim: it is a single-line change in `#continue()` at line 456, from `fn()` to `void fn()`, with nothing else touched.</li>
+</ul>
+</section>
+<section id="refused">
+<h2>Refused and why</h2>
+<ul>
+<li>Skipped AaKSa95Ki3wRhyAglkAS: S6861 has been refused 4 times across files in memory, so this pattern is avoided.</li>
+<li>Skipped AaKSa95Di3wRhyAglkAJ: Adding or changing `then` on a class alters thenable semantics and is risky without context on intent.</li>
+<li>Skipped AaKSa95Di3wRhyAglkAK: Promise-returning callback in a void slot may be intentional; needs human review of the call site.</li>
+<li>Skipped AaKSa95Di3wRhyAglkAL, AaKSa95Di3wRhyAglkAM, AaKSa95Di3wRhyAglkAN: Minor default-parameter style issues with low impact; not selected under the 3-finding cap.</li>
+</ul>
+</section>
+<section id="gate-history">
+<h2>Gate history</h2>
+<p>No gate blocked a fix tonight.</p>
+</section>
+<section id="sonar">
+<h2>Sonar deltas</h2>
+<table>
+<tr><th>Fix</th><th>Issues targeted</th><th>Gate</th><th>New issues on the fix PR (gate new_violations)</th></tr>
+<tr><td>javascript:S9383 packages/svelte/src/internal/client/reactivity/async.js [source touched-file backlog]</td><td>1</td><td>OK</td><td>n/a</td></tr>
+<tr><td>javascript:S9383 packages/svelte/src/internal/client/reactivity/async.js [source touched-file backlog]</td><td>1</td><td>OK</td><td>n/a</td></tr>
+<tr><td>javascript:S3403 packages/svelte/src/internal/client/reactivity/async.js [source touched-file backlog]</td><td>Sonar unavailable</td><td></td><td></td></tr>
+</table>
+</section>
+<section id="timeline">
+<h2>Night timeline</h2>
+<svg viewBox="0 0 720 140" width="100%" role="img" aria-label="Night timeline" xmlns="http://www.w3.org/2000/svg">
+<text x="4" y="42" font-size="10">night</text>
+<text x="4" y="64" font-size="10">...6-12-13--f-f59106acff</text>
+<text x="4" y="86" font-size="10">...6-12-13--f-3afb6112c5</text>
+<text x="4" y="108" font-size="10">...6-12-13--f-d365d77256</text>
+<rect x="566.2" y="31" width="2.0" height="14" fill="#64748b"><title>intake ok 12s</title></rect>
+<rect x="568.1" y="31" width="14.0" height="14" fill="#64748b"><title>wait_baseline ok 93s</title></rect>
+<rect x="582.2" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 2s</title></rect>
+<rect x="582.5" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 7s</title></rect>
+<rect x="583.6" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
+<rect x="583.6" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="583.6" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="583.9" y="53" width="6.7" height="14" fill="#64748b"><title>fix ok 44s</title></rect>
+<rect x="590.6" y="53" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="591.0" y="53" width="15.5" height="14" fill="#64748b"><title>local_checks ok 103s</title></rect>
+<rect x="606.6" y="53" width="46.5" height="14" fill="#64748b"><title>write_tests ok 307s</title></rect>
+<rect x="653.0" y="53" width="2.0" height="14" fill="#64748b"><title>verifier ok 12s</title></rect>
+<rect x="654.9" y="53" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
+<rect x="655.4" y="53" width="14.1" height="14" fill="#64748b"><title>gate ok 93s</title></rect>
+<rect x="669.6" y="53" width="2.0" height="14" fill="#64748b"><title>merge ok 5s</title></rect>
+<rect x="670.3" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
+<rect x="670.9" y="75" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="670.9" y="75" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="671.2" y="75" width="3.9" height="14" fill="#64748b"><title>fix ok 26s</title></rect>
+<rect x="675.2" y="75" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="675.6" y="75" width="11.9" height="14" fill="#64748b"><title>local_checks ok 79s</title></rect>
+<rect x="687.5" y="75" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
+<rect x="687.5" y="75" width="2.0" height="14" fill="#64748b"><title>verifier ok 7s</title></rect>
+<rect x="688.5" y="75" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
+<rect x="689.1" y="75" width="14.0" height="14" fill="#64748b"><title>gate ok 93s</title></rect>
+<rect x="703.1" y="75" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
+<rect x="703.8" y="75" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
+<rect x="704.5" y="97" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="704.5" y="97" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="704.8" y="97" width="4.3" height="14" fill="#64748b"><title>fix ok 29s</title></rect>
+<rect x="709.1" y="97" width="2.0" height="14" fill="#f59e0b"><title>commit_push needs_you 0s</title></rect>
+<rect x="709.1" y="97" width="2.0" height="14" fill="#f59e0b"><title>needs_you needs_you 0s</title></rect>
+<rect x="709.1" y="97" width="2.0" height="14" fill="#64748b"><title>cleanup ok 2s</title></rect>
+<rect x="709.4" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 4s</title></rect>
+<line x1="150.0" y1="22" x2="150.0" y2="120" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
+<text x="150" y="134" font-size="10">16:30:01</text>
+<text x="710" y="134" font-size="10" text-anchor="end">17:31:47 UTC</text>
+</svg>
+<p><span style="color:#2563eb">| boot</span> <span style="color:#16a34a">| resumed</span> <span style="color:#dc2626">| plug</span> (grey bars are steps, amber bars ended in a non-ok status)</p>
+</section>
+<section id="memory">
+<h2>Memory</h2>
+<ul>
+<li>New pattern javascript:S9383 in packages/svelte/src/internal/client/reactivity/async.js: it was merged.</li>
+<li>Pattern javascript:S9383 in packages/svelte/src/internal/client/reactivity/async.js was merged. Totals: merged 2, refused 0, needs you 0, false positive 0.</li>
+<li>New pattern javascript:S3403 in packages/svelte/src/internal/client/reactivity/async.js: it needs you (Tirion made no changes).</li>
+</ul>
+</section>
+<section id="replay-score">
+<h2>Replay score</h2>
+<p>0 of 3 flagged findings were later touched upstream.</p>
+<p>Touched later is weak evidence: upstream may have changed those lines for any reason, so it does not prove the finding was real.</p>
+</section>
+<section id="numbers">
+<h2>Honest numbers</h2>
+<ul>
+<li>Selected: 3</li>
+<li>Merged: 2</li>
+<li>Refused: 0</li>
+<li>Needs you: 1</li>
+<li>Pending: 0</li>
+<li>Skipped: 4</li>
+<li>Auditor source: model</li>
+<li>Cost per merged finding: $0.71</li>
+<li>Effects recorded: 24</li>
+</ul>
+<h3>Preflight</h3>
+<table>
+<tr><td>node</td><td>ok</td><td>v26.5.0 (needs 22.18 or newer)</td></tr>
+<tr><td>pnpm</td><td>ok</td><td>10.26.1</td></tr>
+<tr><td>gh auth</td><td>ok</td><td>logged in</td></tr>
+<tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
+<tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
+<tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
+<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
+<tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
+<tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
+<tr><td>path: pnpm</td><td>ok</td><td>/opt/homebrew/bin/pnpm</td></tr>
+<tr><td>path: npx</td><td>ok</td><td>/opt/homebrew/bin/npx</td></tr>
+<tr><td>path: sh</td><td>ok</td><td>/bin/sh</td></tr>
+<tr><td>path: jq</td><td>ok</td><td>/usr/bin/jq</td></tr>
+<tr><td>path: tirion</td><td>ok</td><td>/Users/komalvardhanlolugu/.local/bin/tirion</td></tr>
+</table>
+</section>
+<footer id="footer">
+<p>Audit log: <code>runs/r-2026-12-13/night.log</code></p>
+<p>Night auditor off shift 17:31. Generated 2026-12-20T17:31:47.188Z.</p>
+</footer>
+</body>
+</html>

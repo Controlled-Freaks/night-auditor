@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night audit for 2026-12-09</title>
+<style>body{font-family:system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem;line-height:1.5;color:#1b1b1b}h1{margin-bottom:.2rem}.verdict{font-size:1.25rem;font-weight:600}section,header,footer{margin:1.5rem 0}code,pre{background:#f1f1f1;padding:.1rem .3rem;border-radius:4px;overflow-x:auto}pre{padding:.6rem}.tag{font-size:.7rem;background:#e4ecf7;border-radius:3px;padding:0 .3rem}li{margin:.3rem 0}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2rem .5rem;text-align:left}</style>
+</head>
+<body>
+<header id="header">
+<h1>Night audit for 2026-12-09</h1>
+<p class="verdict">No discrepancy needs the manager, but not everything was merged.</p>
+<p>Night r-2026-12-09 (replay) on Controlled-Freaks/svelte. Hours worked: 0h 18m.</p>
+<p id="feed">Yesterday&#39;s new code had 0 Sonar issues; tonight worked on 3 older issues from the main branch backlog.</p>
+<p>Omega $1.27 + Tirion $0.34 = $1.61 of $16.00 cap</p>
+</header>
+<section id="notes">
+<h2>Notes</h2>
+<h3>summary</h3>
+<p>Three findings were selected, none merged, three refused, none needed user input, and none remained pending. <span class="tag">F1</span></p>
+<p>Thirty-seven findings were skipped because they ranked below the maxFindings cap. <span class="tag">F1</span> <span class="tag">skipped:0</span></p>
+<p>The total cost was $1.27 Omega plus $0.34 Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
+<h3>refused</h3>
+<p>Finding f-4ba47d854e (javascript:S3516) was refused because tests failed. <span class="tag">refused:f-4ba47d854e</span></p>
+<p>Finding f-f62ea85c32 (javascript:S3516) was refused because the fix only hides the S3516 warning without refactoring anything; the function still always returns the same value, and the rule&#39;s literal-matching heuristic is being dodged rather than satisfied. <span class="tag">refused:f-f62ea85c32</span></p>
+<p>Finding f-82e3a7c2c1 (javascript:S5852) was refused because the rewrite likely removes the exponential case but still leaves super-linear backtracking, since the whitespace in `\s+` overlaps with `[^&gt;&quot;&#39;]`, so the Sonar issue may not clear; using a single `\s` would remove the overlap at no cost. <span class="tag">refused:f-82e3a7c2c1</span></p>
+</section>
+<section id="needs-you">
+<h2>Needs you</h2>
+<p>Nothing needs you.</p>
+</section>
+<section id="reconciled">
+<h2>Reconciled (merged)</h2>
+<p>Nothing merged.</p>
+</section>
+<section id="refused">
+<h2>Refused and why</h2>
+<ul>
+<li>javascript:S3516 packages/svelte/src/internal/client/dev/tracing.js [source backlog]: tests failed</li>
+<li>javascript:S3516 packages/svelte/src/internal/client/reactivity/props.js [source backlog]: The fix only hides the S3516 warning; it does not refactor anything. `return target.exclude.includes(key)` always evaluates to true at that point, so the function still always returns the same value. The fixer&#39;s own comment says the deletion always succeeds. The rule&#39;s literal-matching heuristic is being dodged rather than satisfied.</li>
+<li>javascript:S5852 packages/svelte/src/compiler/phases/1-parse/index.js [source backlog]: The rewrite probably removes the exponential case, because the three alternatives inside the group start with different characters. It still leaves super-linear backtracking, though. `&lt;script\s+` is followed by `(?:[^&gt;&quot;&#39;]|...)*?`, and `[^&gt;&quot;&#39;]` also matches whitespace. With a long run of whitespace after `&lt;script` and no `lang=`, every split of that whitespace between `\s+` and the group gets tried. That is roughly O(n^2) per `&lt;script` start, and the pattern runs with /g over the whole template. javascript:S5852 also covers polynomial backtracking, so the Sonar issue may not clear. Using a single `\s` instead of `\s+` would remove the overlap at no cost.</li>
+<li>Skipped AaKSa98Zi3wRhyAglkAf: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAj: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAk: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAl: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAm: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAn: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAo: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAp: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAq: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAr: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAs: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAt: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa94Ci3wRhyAglj_U: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa94Ci3wRhyAglj_V: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa94Ci3wRhyAglj_W: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa916i3wRhyAglj-E: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92Ci3wRhyAglj-J: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91zi3wRhyAglj9-: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91zi3wRhyAglj9_: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91xi3wRhyAglj94: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91xi3wRhyAglj95: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91xi3wRhyAglj96: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa914i3wRhyAglj-D: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92qi3wRhyAglj-Y: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-e: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-f: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-g: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-h: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-i: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-j: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-k: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-l: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-n: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-o: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-p: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-q: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-r: ranked below the maxFindings cap</li>
+</ul>
+</section>
+<section id="gate-history">
+<h2>Gate history</h2>
+<p>No gate blocked a fix tonight.</p>
+</section>
+<section id="sonar">
+<h2>Sonar deltas</h2>
+<table>
+<tr><th>Fix</th><th>Issues targeted</th><th>Gate</th><th>New issues on the fix PR (gate new_violations)</th></tr>
+<tr><td>javascript:S3516 packages/svelte/src/internal/client/dev/tracing.js [source backlog]</td><td>Sonar unavailable</td><td></td><td></td></tr>
+<tr><td>javascript:S3516 packages/svelte/src/internal/client/reactivity/props.js [source backlog]</td><td>Sonar unavailable</td><td></td><td></td></tr>
+<tr><td>javascript:S5852 packages/svelte/src/compiler/phases/1-parse/index.js [source backlog]</td><td>Sonar unavailable</td><td></td><td></td></tr>
+</table>
+</section>
+<section id="timeline">
+<h2>Night timeline</h2>
+<svg viewBox="0 0 720 140" width="100%" role="img" aria-label="Night timeline" xmlns="http://www.w3.org/2000/svg">
+<text x="4" y="42" font-size="10">night</text>
+<text x="4" y="64" font-size="10">...6-12-09--f-4ba47d854e</text>
+<text x="4" y="86" font-size="10">...6-12-09--f-f62ea85c32</text>
+<text x="4" y="108" font-size="10">...6-12-09--f-82e3a7c2c1</text>
+<rect x="614.4" y="31" width="2.0" height="14" fill="#64748b"><title>intake ok 12s</title></rect>
+<rect x="615.3" y="31" width="7.4" height="14" fill="#64748b"><title>wait_baseline ok 94s</title></rect>
+<rect x="622.7" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 1s</title></rect>
+<rect x="622.8" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 7s</title></rect>
+<rect x="623.4" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
+<rect x="623.4" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="623.4" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="623.6" y="53" width="2.0" height="14" fill="#64748b"><title>fix ok 21s</title></rect>
+<rect x="625.3" y="53" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="625.5" y="53" width="2.0" height="14" fill="#64748b"><title>local_checks ok 19s</title></rect>
+<rect x="627.0" y="53" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
+<rect x="627.0" y="53" width="2.0" height="14" fill="#f59e0b"><title>verifier refused 0s</title></rect>
+<rect x="627.0" y="53" width="2.0" height="14" fill="#f59e0b"><title>refuse refused 0s</title></rect>
+<rect x="627.0" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
+<rect x="627.3" y="75" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="627.3" y="75" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="627.5" y="75" width="2.3" height="14" fill="#64748b"><title>fix ok 29s</title></rect>
+<rect x="629.8" y="75" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="630.0" y="75" width="6.8" height="14" fill="#64748b"><title>local_checks ok 87s</title></rect>
+<rect x="636.9" y="75" width="18.2" height="14" fill="#64748b"><title>write_tests ok 231s</title></rect>
+<rect x="655.1" y="75" width="2.0" height="14" fill="#f59e0b"><title>verifier refused 12s</title></rect>
+<rect x="656.0" y="75" width="2.0" height="14" fill="#f59e0b"><title>refuse refused 0s</title></rect>
+<rect x="656.0" y="75" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
+<rect x="656.4" y="97" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="656.4" y="97" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="656.5" y="97" width="4.6" height="14" fill="#64748b"><title>fix ok 58s</title></rect>
+<rect x="661.1" y="97" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="661.4" y="97" width="46.0" height="14" fill="#64748b"><title>local_checks ok 583s</title></rect>
+<rect x="707.4" y="97" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
+<rect x="707.4" y="97" width="2.0" height="14" fill="#f59e0b"><title>verifier refused 25s</title></rect>
+<rect x="709.4" y="97" width="2.0" height="14" fill="#f59e0b"><title>refuse refused 0s</title></rect>
+<rect x="709.4" y="97" width="2.0" height="14" fill="#64748b"><title>cleanup ok 5s</title></rect>
+<rect x="709.8" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 3s</title></rect>
+<line x1="150.0" y1="22" x2="150.0" y2="120" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
+<text x="150" y="134" font-size="10">16:30:01</text>
+<text x="710" y="134" font-size="10" text-anchor="end">18:28:17 UTC</text>
+</svg>
+<p><span style="color:#2563eb">| boot</span> <span style="color:#16a34a">| resumed</span> <span style="color:#dc2626">| plug</span> (grey bars are steps, amber bars ended in a non-ok status)</p>
+</section>
+<section id="memory">
+<h2>Memory</h2>
+<ul>
+<li>New pattern javascript:S3516 in packages/svelte/src/internal/client/dev/tracing.js: it was refused (tests failed).</li>
+<li>New pattern javascript:S3516 in packages/svelte/src/internal/client/reactivity/props.js: it was refused (The fix only hides the S3516 warning; it does not refactor anything. `return target.exclude.includes(key)` always eva...), the verifier judged it not a real finding.</li>
+<li>Pattern javascript:S5852 in packages/svelte/src/compiler/phases/1-parse/index.js was refused (The rewrite probably removes the exponential case, because the three alternatives inside the group start with differe...). Totals: merged 0, refused 2, needs you 0, false positive 0. It ranks lower from now on.</li>
+</ul>
+</section>
+<section id="replay-score">
+<h2>Replay score</h2>
+<p>0 of 3 flagged findings were later touched upstream.</p>
+<p>Touched later is weak evidence: upstream may have changed those lines for any reason, so it does not prove the finding was real.</p>
+</section>
+<section id="numbers">
+<h2>Honest numbers</h2>
+<ul>
+<li>Selected: 3</li>
+<li>Merged: 0</li>
+<li>Refused: 3</li>
+<li>Needs you: 0</li>
+<li>Pending: 0</li>
+<li>Skipped: 37</li>
+<li>Auditor source: deterministic fallback</li>
+<li>Cost per merged finding: n/a (nothing merged)</li>
+<li>Effects recorded: 22</li>
+</ul>
+<h3>Preflight</h3>
+<table>
+<tr><td>node</td><td>ok</td><td>v26.5.0 (needs 22.18 or newer)</td></tr>
+<tr><td>pnpm</td><td>ok</td><td>10.26.1</td></tr>
+<tr><td>gh auth</td><td>ok</td><td>logged in</td></tr>
+<tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
+<tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
+<tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
+<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
+<tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
+<tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
+<tr><td>path: pnpm</td><td>ok</td><td>/opt/homebrew/bin/pnpm</td></tr>
+<tr><td>path: npx</td><td>ok</td><td>/opt/homebrew/bin/npx</td></tr>
+<tr><td>path: sh</td><td>ok</td><td>/bin/sh</td></tr>
+<tr><td>path: jq</td><td>ok</td><td>/usr/bin/jq</td></tr>
+<tr><td>path: tirion</td><td>ok</td><td>/Users/komalvardhanlolugu/.local/bin/tirion</td></tr>
+</table>
+</section>
+<footer id="footer">
+<p>Audit log: <code>runs/r-2026-12-09/night.log</code></p>
+<p>Night auditor off shift 18:28. Generated 2026-12-20T18:28:17.248Z.</p>
+</footer>
+</body>
+</html>

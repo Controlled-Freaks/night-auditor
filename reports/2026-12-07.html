@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night audit for 2026-12-07</title>
+<style>body{font-family:system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem;line-height:1.5;color:#1b1b1b}h1{margin-bottom:.2rem}.verdict{font-size:1.25rem;font-weight:600}section,header,footer{margin:1.5rem 0}code,pre{background:#f1f1f1;padding:.1rem .3rem;border-radius:4px;overflow-x:auto}pre{padding:.6rem}.tag{font-size:.7rem;background:#e4ecf7;border-radius:3px;padding:0 .3rem}li{margin:.3rem 0}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2rem .5rem;text-align:left}</style>
+</head>
+<body>
+<header id="header">
+<h1>Night audit for 2026-12-07</h1>
+<p class="verdict">1 discrepancy needs the manager.</p>
+<p>Night r-2026-12-07 (replay) on Controlled-Freaks/svelte. Hours worked: 0h 0m.</p>
+<p id="feed">Yesterday&#39;s new code had 0 Sonar issues across 207 new lines; tonight worked on 1 older issue in files the day touched.</p>
+<p>Omega $1.36 + Tirion $0.09 = $1.46 of $16.00 cap</p>
+</header>
+<section id="notes">
+<h2>Notes</h2>
+<h3>summary</h3>
+<p>One item was selected, with no merges and no refusals, and one finding needs attention. <span class="tag">F1</span></p>
+<p>The run cost $1.36 Omega plus $0.09 Tirion against a $16.00 cap. <span class="tag">cost</span></p>
+<h3>needsYou</h3>
+<p>Finding f-fc2c5ee7e8 (javascript:S3403) needs you because Tirion made no changes. <span class="tag">needs_you:f-fc2c5ee7e8</span></p>
+<h3>refused</h3>
+<p>Thirteen items on batch.js were skipped rather than changed. <span class="tag">skipped:0</span></p>
+<p>The skipped items were AaKSa926i3wRhyAglj-e through AaKSa926i3wRhyAglj-r, excluding m. <span class="tag">skipped:0</span></p>
+<p>The pattern javascript:S6861 on batch.js has been refused 3 times in memory and needs human review once, so it is avoided. <span class="tag">skipped:0</span></p>
+<p>Changing exported let bindings to const also risks breaking the module&#39;s live-binding contract. <span class="tag">skipped:0</span></p>
+</section>
+<section id="needs-you">
+<h2>Needs you</h2>
+<ul>
+<li>Tirion made no changes (packages/svelte/src/internal/client/reactivity/batch.js:1612, source touched-file backlog)</li>
+</ul>
+
+</section>
+<section id="reconciled">
+<h2>Reconciled (merged)</h2>
+<p>Nothing merged.</p>
+</section>
+<section id="refused">
+<h2>Refused and why</h2>
+<ul>
+<li>Skipped AaKSa926i3wRhyAglj-e, AaKSa926i3wRhyAglj-f, AaKSa926i3wRhyAglj-g, AaKSa926i3wRhyAglj-h, AaKSa926i3wRhyAglj-i, AaKSa926i3wRhyAglj-j, AaKSa926i3wRhyAglj-k, AaKSa926i3wRhyAglj-l, AaKSa926i3wRhyAglj-n, AaKSa926i3wRhyAglj-o, AaKSa926i3wRhyAglj-p, AaKSa926i3wRhyAglj-q, AaKSa926i3wRhyAglj-r: javascript:S6861 on batch.js has been refused 3 times in memory (and needs human review once), so this pattern is avoided. Changing exported let bindings to const also risks breaking the module&#39;s live-binding contract.</li>
+</ul>
+</section>
+<section id="gate-history">
+<h2>Gate history</h2>
+<p>No gate blocked a fix tonight.</p>
+</section>
+<section id="sonar">
+<h2>Sonar deltas</h2>
+<table>
+<tr><th>Fix</th><th>Issues targeted</th><th>Gate</th><th>New issues on the fix PR (gate new_violations)</th></tr>
+<tr><td>javascript:S3403 packages/svelte/src/internal/client/reactivity/batch.js [source touched-file backlog]</td><td>Sonar unavailable</td><td></td><td></td></tr>
+</table>
+</section>
+<section id="timeline">
+<h2>Night timeline</h2>
+<svg viewBox="0 0 720 96" width="100%" role="img" aria-label="Night timeline" xmlns="http://www.w3.org/2000/svg">
+<text x="4" y="42" font-size="10">night</text>
+<text x="4" y="64" font-size="10">...6-12-07--f-fc2c5ee7e8</text>
+<rect x="697.5" y="31" width="2.0" height="14" fill="#64748b"><title>intake ok 13s</title></rect>
+<rect x="698.4" y="31" width="8.4" height="14" fill="#64748b"><title>wait_baseline ok 122s</title></rect>
+<rect x="706.9" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 3s</title></rect>
+<rect x="707.0" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 6s</title></rect>
+<rect x="707.5" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
+<rect x="707.5" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="707.5" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="707.6" y="53" width="2.1" height="14" fill="#64748b"><title>fix ok 30s</title></rect>
+<rect x="709.7" y="53" width="2.0" height="14" fill="#f59e0b"><title>commit_push needs_you 0s</title></rect>
+<rect x="709.7" y="53" width="2.0" height="14" fill="#f59e0b"><title>needs_you needs_you 0s</title></rect>
+<rect x="709.7" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 2s</title></rect>
+<rect x="709.8" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 2s</title></rect>
+<line x1="150.0" y1="22" x2="150.0" y2="76" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
+<text x="150" y="90" font-size="10">16:30:01</text>
+<text x="710" y="90" font-size="10" text-anchor="end">18:45:35 UTC</text>
+</svg>
+<p><span style="color:#2563eb">| boot</span> <span style="color:#16a34a">| resumed</span> <span style="color:#dc2626">| plug</span> (grey bars are steps, amber bars ended in a non-ok status)</p>
+</section>
+<section id="memory">
+<h2>Memory</h2>
+<ul>
+<li>New pattern javascript:S3403 in packages/svelte/src/internal/client/reactivity/batch.js: it needs you (Tirion made no changes).</li>
+</ul>
+</section>
+<section id="replay-score">
+<h2>Replay score</h2>
+<p>0 of 1 flagged findings were later touched upstream.</p>
+<p>Touched later is weak evidence: upstream may have changed those lines for any reason, so it does not prove the finding was real.</p>
+</section>
+<section id="numbers">
+<h2>Honest numbers</h2>
+<ul>
+<li>Selected: 1</li>
+<li>Merged: 0</li>
+<li>Refused: 0</li>
+<li>Needs you: 1</li>
+<li>Pending: 0</li>
+<li>Skipped: 1</li>
+<li>Auditor source: model</li>
+<li>Cost per merged finding: n/a (nothing merged)</li>
+<li>Effects recorded: 7</li>
+</ul>
+<h3>Preflight</h3>
+<table>
+<tr><td>node</td><td>ok</td><td>v26.5.0 (needs 22.18 or newer)</td></tr>
+<tr><td>pnpm</td><td>ok</td><td>10.26.1</td></tr>
+<tr><td>gh auth</td><td>ok</td><td>logged in</td></tr>
+<tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
+<tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
+<tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
+<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
+<tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
+<tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
+<tr><td>path: pnpm</td><td>ok</td><td>/opt/homebrew/bin/pnpm</td></tr>
+<tr><td>path: npx</td><td>ok</td><td>/opt/homebrew/bin/npx</td></tr>
+<tr><td>path: sh</td><td>ok</td><td>/bin/sh</td></tr>
+<tr><td>path: jq</td><td>ok</td><td>/usr/bin/jq</td></tr>
+<tr><td>path: tirion</td><td>ok</td><td>/Users/komalvardhanlolugu/.local/bin/tirion</td></tr>
+</table>
+</section>
+<footer id="footer">
+<p>Audit log: <code>runs/r-2026-12-07/night.log</code></p>
+<p>Night auditor off shift 18:45. Generated 2026-12-20T18:45:35.089Z.</p>
+</footer>
+</body>
+</html>

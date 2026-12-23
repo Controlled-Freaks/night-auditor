@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night audit for 2026-12-10</title>
+<style>body{font-family:system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem;line-height:1.5;color:#1b1b1b}h1{margin-bottom:.2rem}.verdict{font-size:1.25rem;font-weight:600}section,header,footer{margin:1.5rem 0}code,pre{background:#f1f1f1;padding:.1rem .3rem;border-radius:4px;overflow-x:auto}pre{padding:.6rem}.tag{font-size:.7rem;background:#e4ecf7;border-radius:3px;padding:0 .3rem}li{margin:.3rem 0}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2rem .5rem;text-align:left}</style>
+</head>
+<body>
+<header id="header">
+<h1>Night audit for 2026-12-10</h1>
+<p class="verdict">Books balanced.</p>
+<p>Night r-2026-12-10 (replay) on Controlled-Freaks/svelte. Hours worked: 0h 3m.</p>
+<p id="feed">Yesterday&#39;s new code had 1 Sonar issue across 409 new lines; tonight worked on 1 of them.</p>
+<p>Omega $1.16 + Tirion $0.08 = $1.24 of $16.00 cap</p>
+</header>
+<section id="notes">
+<h2>Notes</h2>
+<h3>summary</h3>
+<p>One finding was selected and one was merged, with no sentences refused, none pending, and none skipped. [F1] <span class="tag">F1</span></p>
+<p>Finding f-ef6d1343f3 (typescript:S2699) was merged. [merged:f-ef6d1343f3] <span class="tag">merged:f-ef6d1343f3</span></p>
+<p>The gate for f-ef6d1343f3 passed on attempt 1. [gate:f-ef6d1343f3:1] <span class="tag">gate:f-ef6d1343f3:1</span></p>
+<p>The total cost was $1.16 Omega plus $0.08 Tirion, against a $16.00 cap. [cost] <span class="tag">cost</span></p>
+<h3>needsYou</h3>
+<p>Nothing currently needs your input. [F1] <span class="tag">F1</span></p>
+<h3>refused</h3>
+<p>No findings were refused. [F1] <span class="tag">F1</span></p>
+</section>
+<section id="needs-you">
+<h2>Needs you</h2>
+<p>Nothing needs you.</p>
+</section>
+<section id="reconciled">
+<h2>Reconciled (merged)</h2>
+<ul>
+<li><strong>typescript:S2699</strong> | packages/svelte/tests/signals/flush-sync.test.ts:329-329 | source new-code | <a href="https://github.com/Controlled-Freaks/svelte/pull/37/files">diff</a> | 1 files, +3 -0 | tests 20/20 passed, 1 added | reruns 50/50 green | verifier pass: The diff adds three lines, all inside the flagged test at line 329, which addresses the S2699 &#39;no assertions&#39; finding. No other code changed.</li>
+</ul>
+</section>
+<section id="refused">
+<h2>Refused and why</h2>
+<p>Nothing refused.</p>
+</section>
+<section id="gate-history">
+<h2>Gate history</h2>
+<p>No gate blocked a fix tonight.</p>
+</section>
+<section id="sonar">
+<h2>Sonar deltas</h2>
+<table>
+<tr><th>Fix</th><th>Issues targeted</th><th>Gate</th><th>New issues on the fix PR (gate new_violations)</th></tr>
+<tr><td>typescript:S2699 packages/svelte/tests/signals/flush-sync.test.ts [source new-code]</td><td>1</td><td>OK</td><td>n/a</td></tr>
+</table>
+</section>
+<section id="timeline">
+<h2>Night timeline</h2>
+<svg viewBox="0 0 720 96" width="100%" role="img" aria-label="Night timeline" xmlns="http://www.w3.org/2000/svg">
+<text x="4" y="42" font-size="10">night</text>
+<text x="4" y="64" font-size="10">...6-12-10--f-ef6d1343f3</text>
+<rect x="679.4" y="31" width="2.0" height="14" fill="#64748b"><title>intake ok 13s</title></rect>
+<rect x="680.6" y="31" width="8.9" height="14" fill="#64748b"><title>wait_baseline ok 93s</title></rect>
+<rect x="689.5" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 1s</title></rect>
+<rect x="689.6" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 2s</title></rect>
+<rect x="689.7" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
+<rect x="689.7" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="689.8" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="689.9" y="53" width="2.4" height="14" fill="#64748b"><title>fix ok 25s</title></rect>
+<rect x="692.3" y="53" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="692.6" y="53" width="3.5" height="14" fill="#64748b"><title>local_checks ok 37s</title></rect>
+<rect x="696.1" y="53" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
+<rect x="696.1" y="53" width="2.0" height="14" fill="#64748b"><title>verifier ok 6s</title></rect>
+<rect x="696.7" y="53" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
+<rect x="697.1" y="53" width="11.9" height="14" fill="#64748b"><title>gate ok 126s</title></rect>
+<rect x="709.1" y="53" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
+<rect x="709.4" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 3s</title></rect>
+<rect x="709.7" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 3s</title></rect>
+<line x1="150.0" y1="22" x2="150.0" y2="76" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
+<text x="150" y="90" font-size="10">16:30:01</text>
+<text x="710" y="90" font-size="10" text-anchor="end">18:08:05 UTC</text>
+</svg>
+<p><span style="color:#2563eb">| boot</span> <span style="color:#16a34a">| resumed</span> <span style="color:#dc2626">| plug</span> (grey bars are steps, amber bars ended in a non-ok status)</p>
+</section>
+<section id="memory">
+<h2>Memory</h2>
+<ul>
+<li>New pattern typescript:S2699 in packages/svelte/tests/signals/flush-sync.test.ts: it was merged.</li>
+</ul>
+</section>
+<section id="replay-score">
+<h2>Replay score</h2>
+<p>1 of 1 flagged findings were later touched upstream.</p>
+<p>Touched later is weak evidence: upstream may have changed those lines for any reason, so it does not prove the finding was real.</p>
+<ul>
+<li>typescript:S2699 packages/svelte/tests/signals/flush-sync.test.ts: <a href="https://github.com/sveltejs/svelte/commit/4fd868f3c26fe2bd68fb838247b02786ebf0f16f">4fd868f3c2</a> 2026-12-11 chore: warn that `flushSync` will become a no-op in invalid positions in Svelte 6 (#19647)</li>
+</ul>
+</section>
+<section id="numbers">
+<h2>Honest numbers</h2>
+<ul>
+<li>Selected: 1</li>
+<li>Merged: 1</li>
+<li>Refused: 0</li>
+<li>Needs you: 0</li>
+<li>Pending: 0</li>
+<li>Skipped: 0</li>
+<li>Auditor source: model</li>
+<li>Cost per merged finding: $1.24</li>
+<li>Effects recorded: 11</li>
+</ul>
+<h3>Preflight</h3>
+<table>
+<tr><td>node</td><td>ok</td><td>v26.5.0 (needs 22.18 or newer)</td></tr>
+<tr><td>pnpm</td><td>ok</td><td>10.26.1</td></tr>
+<tr><td>gh auth</td><td>ok</td><td>logged in</td></tr>
+<tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
+<tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
+<tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
+<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
+<tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
+<tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
+<tr><td>path: pnpm</td><td>ok</td><td>/opt/homebrew/bin/pnpm</td></tr>
+<tr><td>path: npx</td><td>ok</td><td>/opt/homebrew/bin/npx</td></tr>
+<tr><td>path: sh</td><td>ok</td><td>/bin/sh</td></tr>
+<tr><td>path: jq</td><td>ok</td><td>/usr/bin/jq</td></tr>
+<tr><td>path: tirion</td><td>ok</td><td>/Users/komalvardhanlolugu/.local/bin/tirion</td></tr>
+</table>
+</section>
+<footer id="footer">
+<p>Audit log: <code>runs/r-2026-12-10/night.log</code></p>
+<p>Night auditor off shift 18:08. Generated 2026-12-20T18:08:05.563Z.</p>
+</footer>
+</body>
+</html>

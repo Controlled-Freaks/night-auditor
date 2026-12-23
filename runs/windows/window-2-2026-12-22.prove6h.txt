@@ -1,0 +1,9 @@
+| check | result | detail |
+|---|---|---|
+| span | PASS | 6.34 h of 6.00 h required, 341 lines |
+| heartbeat gaps | FAIL | max unexplained gap 3768 s (limit 120 s), 0 explained |
+| max heartbeat gap | PASS | 3768 s overall, explained or not |
+| manual lines | PASS | 0 lines of kind manual |
+| boots | PASS | 1 boot, 0 resume |
+| nights | PASS | 17 night.end |
+rc=1

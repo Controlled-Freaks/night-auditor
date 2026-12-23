@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night audit for 2026-12-06</title>
+<style>body{font-family:system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem;line-height:1.5;color:#1b1b1b}h1{margin-bottom:.2rem}.verdict{font-size:1.25rem;font-weight:600}section,header,footer{margin:1.5rem 0}code,pre{background:#f1f1f1;padding:.1rem .3rem;border-radius:4px;overflow-x:auto}pre{padding:.6rem}.tag{font-size:.7rem;background:#e4ecf7;border-radius:3px;padding:0 .3rem}li{margin:.3rem 0}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2rem .5rem;text-align:left}</style>
+</head>
+<body>
+<header id="header">
+<h1>Night audit for 2026-12-06</h1>
+<p class="verdict">No discrepancy needs the manager, but not everything was merged.</p>
+<p>Night r-2026-12-06 (replay) on Controlled-Freaks/svelte. Hours worked: 0h 17m.</p>
+<p id="feed">Yesterday&#39;s new code had 0 Sonar issues across 1 new line; tonight worked on 3 older issues from the main branch backlog.</p>
+<p>Omega $1.49 + Tirion $0.52 = $2.01 of $16.00 cap</p>
+</header>
+<section id="notes">
+<h2>Notes</h2>
+<h3>summary</h3>
+<p>Three findings were selected, one was merged, two were refused, and 37 were skipped. <span class="tag">F1</span></p>
+<p>The merged finding was f-22a2614ac5 (javascript:S6861). <span class="tag">merged:f-22a2614ac5</span></p>
+<p>Its gate passed on attempt 1. <span class="tag">gate:f-22a2614ac5:1</span></p>
+<p>The skipped findings were ranked below the maxFindings cap. <span class="tag">skipped:0</span> <span class="tag">skipped:36</span></p>
+<p>The run cost $1.48 Omega plus $0.52 Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
+<h3>needsYou</h3>
+<p>No findings currently need your input. <span class="tag">F1</span></p>
+<h3>refused</h3>
+<p>Finding f-f68a4ba071 (javascript:S6861) was refused because the change does not fix the issue. <span class="tag">refused:f-f68a4ba071</span></p>
+<p>After the change, filename is still a let that reset() and adjust() reassign, and it is still exported as a live binding through export { filename }. <span class="tag">refused:f-f68a4ba071</span></p>
+<p>Finding f-54569077c0 (javascript:S6861) was refused because the change does not plausibly fix the finding. <span class="tag">refused:f-54569077c0</span></p>
+<p>The let component_name followed by export { component_name } behaves exactly like export let component_name, both exporting a mutable live binding, so the finding most likely remains. <span class="tag">refused:f-54569077c0</span></p>
+</section>
+<section id="needs-you">
+<h2>Needs you</h2>
+<p>Nothing needs you.</p>
+</section>
+<section id="reconciled">
+<h2>Reconciled (merged)</h2>
+<ul>
+<li><strong>javascript:S6861</strong> | packages/svelte/src/compiler/state.js:10-10 | source backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/44/files">diff</a> | 3 files, +30 -6 | tests 8464/8502 passed, 1 added | mutants killed 5/5 (before tests 2/5) | test step added a test | reruns 50/50 green | verifier pass: The diff matches the claim. `state.js:10` is now `export const warnings = []`, which resolves S6861. `reset()` now empties the array in place with `warnings.length = 0` instead of reassigning it.</li>
+</ul>
+</section>
+<section id="refused">
+<h2>Refused and why</h2>
+<ul>
+<li>javascript:S6861 packages/svelte/src/compiler/state.js [source backlog]: The change does not fix the issue. S6861 flags exporting a mutable binding. After the change, `filename` is still a `let` that `reset()` and `adjust()` reassign, and it is still exported as a live binding through `export { filename }`. Mutability and the exported surface are unchanged; only the syntax differs.</li>
+<li>javascript:S6861 packages/svelte/src/compiler/state.js [source backlog]: The change does not plausibly fix the finding. `let component_name; export { component_name };` behaves exactly like `export let component_name`: both export a mutable live binding. S6861 (equivalent to import/no-mutable-exports) also flags `let` variables exported through `export { ... }` specifiers. The finding most likely remains, so the edit only changes the syntax, not the problem.</li>
+<li>Skipped AaKSa98ki3wRhyAglkAm: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAn: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAo: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAp: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAq: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAr: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAs: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa98ki3wRhyAglkAt: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa94Ci3wRhyAglj_U: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa94Ci3wRhyAglj_V: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa94Ci3wRhyAglj_W: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa916i3wRhyAglj-E: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92Ci3wRhyAglj-J: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91zi3wRhyAglj9-: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91zi3wRhyAglj9_: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91xi3wRhyAglj94: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91xi3wRhyAglj95: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa91xi3wRhyAglj96: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa914i3wRhyAglj-D: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92qi3wRhyAglj-Y: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92Oi3wRhyAglj-S: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92Ji3wRhyAglj-Q: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92Ji3wRhyAglj-R: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa92si3wRhyAglj-b: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-e: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-f: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-g: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-h: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-i: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-j: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-k: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-l: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-n: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-o: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-p: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-q: ranked below the maxFindings cap</li>
+<li>Skipped AaKSa926i3wRhyAglj-r: ranked below the maxFindings cap</li>
+</ul>
+</section>
+<section id="gate-history">
+<h2>Gate history</h2>
+<p>No gate blocked a fix tonight.</p>
+</section>
+<section id="sonar">
+<h2>Sonar deltas</h2>
+<table>
+<tr><th>Fix</th><th>Issues targeted</th><th>Gate</th><th>New issues on the fix PR (gate new_violations)</th></tr>
+<tr><td>javascript:S6861 packages/svelte/src/compiler/state.js [source backlog]</td><td>1</td><td>OK</td><td>n/a</td></tr>
+<tr><td>javascript:S6861 packages/svelte/src/compiler/state.js [source backlog]</td><td>Sonar unavailable</td><td></td><td></td></tr>
+<tr><td>javascript:S6861 packages/svelte/src/compiler/state.js [source backlog]</td><td>Sonar unavailable</td><td></td><td></td></tr>
+</table>
+</section>
+<section id="timeline">
+<h2>Night timeline</h2>
+<svg viewBox="0 0 720 140" width="100%" role="img" aria-label="Night timeline" xmlns="http://www.w3.org/2000/svg">
+<text x="4" y="42" font-size="10">night</text>
+<text x="4" y="64" font-size="10">...6-12-06--f-22a2614ac5</text>
+<text x="4" y="86" font-size="10">...6-12-06--f-f68a4ba071</text>
+<text x="4" y="108" font-size="10">...6-12-06--f-54569077c0</text>
+<rect x="639.5" y="31" width="2.0" height="14" fill="#64748b"><title>intake ok 12s</title></rect>
+<rect x="640.3" y="31" width="5.6" height="14" fill="#64748b"><title>wait_baseline ok 93s</title></rect>
+<rect x="645.9" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 2s</title></rect>
+<rect x="646.0" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 10s</title></rect>
+<rect x="646.5" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
+<rect x="646.5" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="646.5" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="646.7" y="53" width="3.3" height="14" fill="#64748b"><title>fix ok 54s</title></rect>
+<rect x="649.9" y="53" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="650.1" y="53" width="8.2" height="14" fill="#64748b"><title>local_checks ok 136s</title></rect>
+<rect x="658.3" y="53" width="11.9" height="14" fill="#64748b"><title>write_tests ok 198s</title></rect>
+<rect x="670.2" y="53" width="2.0" height="14" fill="#64748b"><title>verifier ok 19s</title></rect>
+<rect x="671.4" y="53" width="2.0" height="14" fill="#64748b"><title>open_pr ok 6s</title></rect>
+<rect x="671.7" y="53" width="5.6" height="14" fill="#64748b"><title>gate ok 93s</title></rect>
+<rect x="677.3" y="53" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
+<rect x="677.6" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 5s</title></rect>
+<rect x="677.8" y="75" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="677.8" y="75" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="678.0" y="75" width="2.0" height="14" fill="#64748b"><title>fix ok 28s</title></rect>
+<rect x="679.6" y="75" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="679.8" y="75" width="6.4" height="14" fill="#64748b"><title>local_checks ok 106s</title></rect>
+<rect x="686.2" y="75" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
+<rect x="686.2" y="75" width="2.0" height="14" fill="#f59e0b"><title>verifier refused 9s</title></rect>
+<rect x="686.7" y="75" width="2.0" height="14" fill="#f59e0b"><title>refuse refused 0s</title></rect>
+<rect x="686.7" y="75" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
+<rect x="687.0" y="97" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="687.0" y="97" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="687.1" y="97" width="2.0" height="14" fill="#64748b"><title>fix ok 28s</title></rect>
+<rect x="688.8" y="97" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="689.0" y="97" width="7.9" height="14" fill="#64748b"><title>local_checks ok 132s</title></rect>
+<rect x="696.9" y="97" width="12.0" height="14" fill="#64748b"><title>write_tests ok 199s</title></rect>
+<rect x="708.9" y="97" width="2.0" height="14" fill="#f59e0b"><title>verifier refused 9s</title></rect>
+<rect x="709.5" y="97" width="2.0" height="14" fill="#f59e0b"><title>refuse refused 0s</title></rect>
+<rect x="709.5" y="97" width="2.0" height="14" fill="#64748b"><title>cleanup ok 5s</title></rect>
+<rect x="709.8" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 4s</title></rect>
+<line x1="150.0" y1="22" x2="150.0" y2="120" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
+<text x="150" y="134" font-size="10">16:30:01</text>
+<text x="710" y="134" font-size="10" text-anchor="end">19:05:06 UTC</text>
+</svg>
+<p><span style="color:#2563eb">| boot</span> <span style="color:#16a34a">| resumed</span> <span style="color:#dc2626">| plug</span> (grey bars are steps, amber bars ended in a non-ok status)</p>
+</section>
+<section id="memory">
+<h2>Memory</h2>
+<ul>
+<li>New pattern javascript:S6861 in packages/svelte/src/compiler/state.js: it was merged.</li>
+<li>Pattern javascript:S6861 in packages/svelte/src/compiler/state.js was refused (The change does not fix the issue. S6861 flags exporting a mutable binding. After the change, `filename` is still a `...). Totals: merged 1, refused 1, needs you 0, false positive 0.</li>
+<li>Pattern javascript:S6861 in packages/svelte/src/compiler/state.js was refused (The change does not plausibly fix the finding. `let component_name; export { component_name };` behaves exactly like ...). Totals: merged 1, refused 2, needs you 0, false positive 0. It ranks lower from now on.</li>
+</ul>
+</section>
+<section id="replay-score">
+<h2>Replay score</h2>
+<p>0 of 3 flagged findings were later touched upstream.</p>
+<p>Touched later is weak evidence: upstream may have changed those lines for any reason, so it does not prove the finding was real.</p>
+</section>
+<section id="numbers">
+<h2>Honest numbers</h2>
+<ul>
+<li>Selected: 3</li>
+<li>Merged: 1</li>
+<li>Refused: 2</li>
+<li>Needs you: 0</li>
+<li>Pending: 0</li>
+<li>Skipped: 37</li>
+<li>Auditor source: deterministic fallback</li>
+<li>Cost per merged finding: $2.01</li>
+<li>Effects recorded: 27</li>
+</ul>
+<h3>Preflight</h3>
+<table>
+<tr><td>node</td><td>ok</td><td>v26.5.0 (needs 22.18 or newer)</td></tr>
+<tr><td>pnpm</td><td>ok</td><td>10.26.1</td></tr>
+<tr><td>gh auth</td><td>ok</td><td>logged in</td></tr>
+<tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
+<tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
+<tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
+<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
+<tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
+<tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
+<tr><td>path: pnpm</td><td>ok</td><td>/opt/homebrew/bin/pnpm</td></tr>
+<tr><td>path: npx</td><td>ok</td><td>/opt/homebrew/bin/npx</td></tr>
+<tr><td>path: sh</td><td>ok</td><td>/bin/sh</td></tr>
+<tr><td>path: jq</td><td>ok</td><td>/usr/bin/jq</td></tr>
+<tr><td>path: tirion</td><td>ok</td><td>/Users/komalvardhanlolugu/.local/bin/tirion</td></tr>
+</table>
+</section>
+<footer id="footer">
+<p>Audit log: <code>runs/r-2026-12-06/night.log</code></p>
+<p>Night auditor off shift 19:05. Generated 2026-12-20T19:05:06.300Z.</p>
+</footer>
+</body>
+</html>
