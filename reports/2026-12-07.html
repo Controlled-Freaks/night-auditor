@@ -16,16 +16,13 @@
 </header>
 <section id="notes">
 <h2>Notes</h2>
-<h3>summary</h3>
-<p>One item was selected, with no merges and no refusals, and one finding needs attention. <span class="tag">F1</span></p>
-<p>The run cost $1.36 Omega plus $0.09 Tirion against a $16.00 cap. <span class="tag">cost</span></p>
-<h3>needsYou</h3>
-<p>Finding f-fc2c5ee7e8 (javascript:S3403) needs you because Tirion made no changes. <span class="tag">needs_you:f-fc2c5ee7e8</span></p>
-<h3>refused</h3>
-<p>Thirteen items on batch.js were skipped rather than changed. <span class="tag">skipped:0</span></p>
-<p>The skipped items were AaKSa926i3wRhyAglj-e through AaKSa926i3wRhyAglj-r, excluding m. <span class="tag">skipped:0</span></p>
-<p>The pattern javascript:S6861 on batch.js has been refused 3 times in memory and needs human review once, so it is avoided. <span class="tag">skipped:0</span></p>
-<p>Changing exported let bindings to const also risks breaking the module&#39;s live-binding contract. <span class="tag">skipped:0</span></p>
+<p data-facts="F1">One item was selected, with no merges and no refusals, and one finding needs attention.</p>
+<p data-facts="cost">The run cost $1.36 Omega plus $0.09 Tirion against a $16.00 cap.</p>
+<p data-facts="needs_you:f-fc2c5ee7e8">Finding f-fc2c5ee7e8 (javascript:S3403) needs you because Tirion made no changes.</p>
+<p data-facts="skipped:0">Thirteen items on batch.js were skipped rather than changed.</p>
+<p data-facts="skipped:0">The skipped items were AaKSa926i3wRhyAglj-e through AaKSa926i3wRhyAglj-r, excluding m.</p>
+<p data-facts="skipped:0">The pattern javascript:S6861 on batch.js has been refused 3 times in memory and needs human review once, so it is avoided.</p>
+<p data-facts="skipped:0">Changing exported let bindings to const also risks breaking the module&#39;s live-binding contract.</p>
 </section>
 <section id="needs-you">
 <h2>Needs you</h2>
@@ -41,7 +38,7 @@
 <section id="refused">
 <h2>Refused and why</h2>
 <ul>
-<li>Skipped AaKSa926i3wRhyAglj-e, AaKSa926i3wRhyAglj-f, AaKSa926i3wRhyAglj-g, AaKSa926i3wRhyAglj-h, AaKSa926i3wRhyAglj-i, AaKSa926i3wRhyAglj-j, AaKSa926i3wRhyAglj-k, AaKSa926i3wRhyAglj-l, AaKSa926i3wRhyAglj-n, AaKSa926i3wRhyAglj-o, AaKSa926i3wRhyAglj-p, AaKSa926i3wRhyAglj-q, AaKSa926i3wRhyAglj-r: javascript:S6861 on batch.js has been refused 3 times in memory (and needs human review once), so this pattern is avoided. Changing exported let bindings to const also risks breaking the module&#39;s live-binding contract.</li>
+<li>Skipped 13 issues: javascript:S6861 on batch.js has been refused 3 times in memory (and needs human review once), so this pattern is avoided. Changing exported let bindings to const also risks breaking the module&#39;s live-binding contract.</li>
 </ul>
 </section>
 <section id="gate-history">
@@ -64,14 +61,15 @@
 <rect x="698.4" y="31" width="8.4" height="14" fill="#64748b"><title>wait_baseline ok 122s</title></rect>
 <rect x="706.9" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 3s</title></rect>
 <rect x="707.0" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 6s</title></rect>
-<rect x="707.5" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
-<rect x="707.5" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
-<rect x="707.5" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="707.4" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
+<rect x="707.4" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="707.4" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
 <rect x="707.6" y="53" width="2.1" height="14" fill="#64748b"><title>fix ok 30s</title></rect>
 <rect x="709.7" y="53" width="2.0" height="14" fill="#f59e0b"><title>commit_push needs_you 0s</title></rect>
 <rect x="709.7" y="53" width="2.0" height="14" fill="#f59e0b"><title>needs_you needs_you 0s</title></rect>
 <rect x="709.7" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 2s</title></rect>
 <rect x="709.8" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 2s</title></rect>
+<rect x="710.0" y="31" width="2.0" height="14" fill="#64748b"><title>publish_report ok 0s</title></rect>
 <line x1="150.0" y1="22" x2="150.0" y2="76" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
 <text x="150" y="90" font-size="10">16:30:01</text>
 <text x="710" y="90" font-size="10" text-anchor="end">18:45:35 UTC</text>
@@ -80,9 +78,7 @@
 </section>
 <section id="memory">
 <h2>Memory</h2>
-<ul>
-<li>New pattern javascript:S3403 in packages/svelte/src/internal/client/reactivity/batch.js: it needs you (Tirion made no changes).</li>
-</ul>
+<p>Nothing new learned tonight.</p>
 </section>
 <section id="replay-score">
 <h2>Replay score</h2>
@@ -110,7 +106,7 @@
 <tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
 <tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
 <tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
-<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>tirion vortex status</td><td>optional, not enabled</td><td>exit 1</td></tr>
 <tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
 <tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
 <tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
@@ -123,7 +119,7 @@
 </section>
 <footer id="footer">
 <p>Audit log: <code>runs/r-2026-12-07/night.log</code></p>
-<p>Night auditor off shift 18:45. Generated 2026-12-20T18:45:35.089Z.</p>
+<p>Night auditor off shift 18:45. Generated 2026-12-23T12:18:19.800Z.</p>
 </footer>
 </body>
 </html>

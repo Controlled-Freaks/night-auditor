@@ -16,18 +16,15 @@
 </header>
 <section id="notes">
 <h2>Notes</h2>
-<h3>summary</h3>
-<p>Two findings were selected and both were merged. <span class="tag">F1</span></p>
-<p>Finding f-30a01f19ae (javascript:S3403) was merged. <span class="tag">merged:f-30a01f19ae</span></p>
-<p>Its gate passed on the first attempt. <span class="tag">gate:f-30a01f19ae:1</span></p>
-<p>Finding f-a125b85cd9 (javascript:S3403) was merged. <span class="tag">merged:f-a125b85cd9</span></p>
-<p>Its gate passed on the first attempt. <span class="tag">gate:f-a125b85cd9:1</span></p>
-<p>Four findings were skipped: three S7739 issues in tag.js, one S3403 check in a touched file, and two S3403 issues in universal.js, plus one more S3403 issue in transitions.js. <span class="tag">skipped:0</span> <span class="tag">skipped:1</span> <span class="tag">skipped:2</span> <span class="tag">skipped:3</span></p>
-<p>The total cost was $0.59 Omega plus $0.13 Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
-<h3>needsYou</h3>
-<p>No findings need your input, and none are pending. <span class="tag">F1</span></p>
-<h3>refused</h3>
-<p>No findings were refused. <span class="tag">F1</span></p>
+<p data-facts="F1">Two findings were selected and both were merged.</p>
+<p data-facts="merged:f-30a01f19ae">Finding f-30a01f19ae (javascript:S3403) was merged.</p>
+<p data-facts="gate:f-30a01f19ae:1">Its gate passed on the first attempt.</p>
+<p data-facts="merged:f-a125b85cd9">Finding f-a125b85cd9 (javascript:S3403) was merged.</p>
+<p data-facts="gate:f-a125b85cd9:1">Its gate passed on the first attempt.</p>
+<p data-facts="skipped:0 skipped:1 skipped:2 skipped:3">Four findings were skipped: three S7739 issues in tag.js, one S3403 check in a touched file, and two S3403 issues in universal.js, plus one more S3403 issue in transitions.js.</p>
+<p data-facts="cost">The total cost was $0.59 Omega plus $0.13 Tirion, against a $16.00 cap.</p>
+<p data-facts="F1">No findings need your input, and none are pending.</p>
+<p data-facts="F1">No findings were refused.</p>
 </section>
 <section id="needs-you">
 <h2>Needs you</h2>
@@ -36,17 +33,17 @@
 <section id="reconciled">
 <h2>Reconciled (merged)</h2>
 <ul>
-<li><strong>javascript:S3403</strong> | packages/svelte/src/internal/server/index.js:519-519 | source touched-file backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/20/files">diff</a> | 1 files, +2 -1 | tests 7441/7472 passed, 0 added | mutants killed 0/0 | verifier pass: The diff matches the claim. It is a type-only change (+2/−1) to the `updated_value` declaration in `writable_derived`. The misleading `/** @type {T | undefined} */` cast on the `UNINITIALIZED` symbol is replaced by a declared union type that includes `typeof UNINITIALIZED`. The comparison at line 519 is left untouched.</li>
-<li><strong>javascript:S3403</strong> | packages/svelte/src/internal/client/dom/elements/bindings/shared.js:105-105 | source touched-file backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/21/files">diff</a> | 1 files, +1 -1 | tests 8074/8107 passed, 0 added | mutants killed 0/0 | verifier pass: The diff matches the claim: a single-line JSDoc cast at line 105 of the stated file, with no other changes.</li>
+<li><strong>javascript:S3403</strong> | packages/svelte/src/internal/server/index.js:519-519 | source touched-file backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/20/files">diff</a> | 1 files, +2 -1 | tests 7441/7472 passed, 0 added | no mutants on the changed lines | verifier pass: The diff matches the claim. It is a type-only change (+2/−1) to the `updated_value` declaration in `writable_derived`. The misleading `/** @type {T | undefined} */` cast on the `UNINITIALIZED` symbol is replaced by a declared union type that includes `typeof UNINITIALIZED`. The comparison at line 519 is left untouched.</li>
+<li><strong>javascript:S3403</strong> | packages/svelte/src/internal/client/dom/elements/bindings/shared.js:105-105 | source touched-file backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/21/files">diff</a> | 1 files, +1 -1 | tests 8074/8107 passed, 0 added | no mutants on the changed lines | verifier pass: The diff matches the claim: a single-line JSDoc cast at line 105 of the stated file, with no other changes.</li>
 </ul>
 </section>
 <section id="refused">
 <h2>Refused and why</h2>
 <ul>
-<li>Skipped AaKSa95Si3wRhyAglkAT, AaKSa95Si3wRhyAglkAU, AaKSa95Si3wRhyAglkAV: S7739 on &#39;then&#39; in tag.js is likely intentional parser node shape. Fixing it could break await-block parsing, so confidence is low and blast radius is high.</li>
-<li>Skipped AaKSa97Ei3wRhyAglkAb: Touched-file backlog; the BindDirective check is a compile-time visitor, and the limit of two findings is already filled by higher-confidence S3403 picks.</li>
-<li>Skipped AaKSa91Hi3wRhyAglj90, AaKSa91Hi3wRhyAglj9z: Two S3403 issues in universal.js; the same fix pattern is already covered by the picked shared.js and server/index.js findings, and the cap is two.</li>
-<li>Skipped AaKSa91qi3wRhyAglj92: Same S3403 pattern as the picked findings; the cap of two findings is reached, and transitions.js has no memory signal.</li>
+<li>Skipped 3 issues: S7739 on &#39;then&#39; in tag.js is likely intentional parser node shape. Fixing it could break await-block parsing, so confidence is low and blast radius is high.</li>
+<li>Skipped 1 issue: Touched-file backlog; the BindDirective check is a compile-time visitor, and the limit of two findings is already filled by higher-confidence S3403 picks.</li>
+<li>Skipped 2 issues: Two S3403 issues in universal.js; the same fix pattern is already covered by the picked shared.js and server/index.js findings, and the cap is two.</li>
+<li>Skipped 1 issue: Same S3403 pattern as the picked findings; the cap of two findings is reached, and transitions.js has no memory signal.</li>
 </ul>
 </section>
 <section id="gate-history">
@@ -67,46 +64,44 @@
 <text x="4" y="42" font-size="10">night</text>
 <text x="4" y="64" font-size="10">...6-12-19--f-30a01f19ae</text>
 <text x="4" y="86" font-size="10">...6-12-19--f-a125b85cd9</text>
-<rect x="539.6" y="31" width="2.8" height="14" fill="#64748b"><title>intake ok 10s</title></rect>
-<rect x="542.4" y="31" width="26.4" height="14" fill="#64748b"><title>wait_baseline ok 93s</title></rect>
-<rect x="568.7" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 2s</title></rect>
-<rect x="569.3" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 6s</title></rect>
-<rect x="570.9" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
-<rect x="570.9" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
-<rect x="570.9" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
-<rect x="571.6" y="53" width="9.7" height="14" fill="#64748b"><title>fix ok 34s</title></rect>
-<rect x="581.3" y="53" width="2.0" height="14" fill="#64748b"><title>commit_push ok 4s</title></rect>
-<rect x="582.4" y="53" width="25.0" height="14" fill="#64748b"><title>local_checks ok 88s</title></rect>
-<rect x="607.4" y="53" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
-<rect x="607.4" y="53" width="2.7" height="14" fill="#64748b"><title>verifier ok 9s</title></rect>
-<rect x="610.1" y="53" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
-<rect x="611.1" y="53" width="26.6" height="14" fill="#64748b"><title>gate ok 93s</title></rect>
-<rect x="637.7" y="53" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
-<rect x="638.9" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
-<rect x="640.1" y="75" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
-<rect x="640.1" y="75" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
-<rect x="640.8" y="75" width="9.2" height="14" fill="#64748b"><title>fix ok 32s</title></rect>
-<rect x="649.9" y="75" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
-<rect x="650.8" y="75" width="24.7" height="14" fill="#64748b"><title>local_checks ok 87s</title></rect>
-<rect x="675.5" y="75" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
-<rect x="675.6" y="75" width="3.4" height="14" fill="#64748b"><title>verifier ok 12s</title></rect>
-<rect x="679.0" y="75" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
-<rect x="680.0" y="75" width="26.2" height="14" fill="#64748b"><title>gate ok 92s</title></rect>
-<rect x="706.2" y="75" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
-<rect x="707.5" y="75" width="2.0" height="14" fill="#64748b"><title>cleanup ok 5s</title></rect>
-<rect x="708.8" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 4s</title></rect>
-<line x1="150.0" y1="22" x2="150.0" y2="98" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
-<text x="150" y="112" font-size="10">13:24:31</text>
-<text x="710" y="112" font-size="10" text-anchor="end">13:57:16 UTC</text>
+<rect x="150.0" y="31" width="2.0" height="14" fill="#64748b"><title>intake ok 10s</title></rect>
+<rect x="150.6" y="31" width="5.3" height="14" fill="#64748b"><title>wait_baseline ok 93s</title></rect>
+<rect x="155.9" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 2s</title></rect>
+<rect x="156.0" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 6s</title></rect>
+<rect x="156.3" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
+<rect x="156.3" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="156.3" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="156.4" y="53" width="2.0" height="14" fill="#64748b"><title>fix ok 34s</title></rect>
+<rect x="158.4" y="53" width="2.0" height="14" fill="#64748b"><title>commit_push ok 4s</title></rect>
+<rect x="158.6" y="53" width="5.0" height="14" fill="#64748b"><title>local_checks ok 88s</title></rect>
+<rect x="163.6" y="53" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
+<rect x="163.6" y="53" width="2.0" height="14" fill="#64748b"><title>verifier ok 9s</title></rect>
+<rect x="164.2" y="53" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
+<rect x="164.4" y="53" width="5.3" height="14" fill="#64748b"><title>gate ok 93s</title></rect>
+<rect x="169.7" y="53" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
+<rect x="170.0" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
+<rect x="170.2" y="75" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="170.2" y="75" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="170.4" y="75" width="2.0" height="14" fill="#64748b"><title>fix ok 32s</title></rect>
+<rect x="172.2" y="75" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="172.4" y="75" width="5.0" height="14" fill="#64748b"><title>local_checks ok 87s</title></rect>
+<rect x="177.4" y="75" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
+<rect x="177.4" y="75" width="2.0" height="14" fill="#64748b"><title>verifier ok 12s</title></rect>
+<rect x="178.1" y="75" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
+<rect x="178.3" y="75" width="5.3" height="14" fill="#64748b"><title>gate ok 92s</title></rect>
+<rect x="183.5" y="75" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
+<rect x="183.8" y="75" width="2.0" height="14" fill="#64748b"><title>cleanup ok 5s</title></rect>
+<rect x="184.1" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 4s</title></rect>
+<rect x="184.3" y="31" width="2.0" height="14" fill="#64748b"><title>publish_report ok 0s</title></rect>
+<line x1="710.0" y1="22" x2="710.0" y2="98" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
+<text x="150" y="112" font-size="10">13:47:18</text>
+<text x="710" y="112" font-size="10" text-anchor="end">16:30:01 UTC</text>
 </svg>
 <p><span style="color:#2563eb">| boot</span> <span style="color:#16a34a">| resumed</span> <span style="color:#dc2626">| plug</span> (grey bars are steps, amber bars ended in a non-ok status)</p>
 </section>
 <section id="memory">
 <h2>Memory</h2>
-<ul>
-<li>Pattern javascript:S3403 in packages/svelte/src/internal/server/index.js was merged. Totals: merged 2, refused 0, needs you 0, false positive 0.</li>
-<li>New pattern javascript:S3403 in packages/svelte/src/internal/client/dom/elements/bindings/shared.js: it was merged.</li>
-</ul>
+<p>Nothing new learned tonight.</p>
 </section>
 <section id="replay-score">
 <h2>Replay score</h2>
@@ -134,7 +129,7 @@
 <tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
 <tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
 <tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
-<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>tirion vortex status</td><td>optional, not enabled</td><td>exit 1</td></tr>
 <tr><td>free disk GB</td><td>ok</td><td>22.2 (needs 5)</td></tr>
 <tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
 <tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
@@ -147,7 +142,7 @@
 </section>
 <footer id="footer">
 <p>Audit log: <code>runs/r-2026-12-19/night.log</code></p>
-<p>Night auditor off shift 13:57. Generated 2026-12-20T13:57:16.996Z.</p>
+<p>Night auditor off shift 13:57. Generated 2026-12-23T12:18:19.836Z.</p>
 </footer>
 </body>
 </html>

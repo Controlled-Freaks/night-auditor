@@ -16,17 +16,14 @@
 </header>
 <section id="notes">
 <h2>Notes</h2>
-<h3>summary</h3>
-<p>The run selected 3 findings, merged 0, refused 1, and left 2 pending, with 33 skipped. <span class="tag">F1</span></p>
-<p>The run cost $1.75 Omega plus $0.30 Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
-<p>The skipped findings were ranked below the maxFindings cap. <span class="tag">skipped:0</span></p>
-<h3>needsYou</h3>
-<p>Nothing currently needs your input. <span class="tag">F1</span></p>
-<h3>refused</h3>
-<p>Finding f-8c552c719c (javascript:S6861) was refused because the fix undoes a deliberate design. <span class="tag">refused:f-8c552c719c</span></p>
-<p>The doc comment says eager_effects_used is an exported let so bundlers can treat it as constant false when eager_effect isn&#39;t bundled, which lets them strip eager-effect handling from apps that use neither $inspect nor $state.eager. <span class="tag">refused:f-8c552c719c</span></p>
-<p>A property on a mutable exported object (eager_effects_state.used) cannot be folded that way, so apps likely ship more code after the change. <span class="tag">refused:f-8c552c719c</span></p>
-<p>The fixer admits this and did not measure the effect. <span class="tag">refused:f-8c552c719c</span></p>
+<p data-facts="F1">The run selected 3 findings, merged 0, refused 1, and left 2 pending, with 33 skipped.</p>
+<p data-facts="cost">The run cost $1.75 Omega plus $0.30 Tirion, against a $16.00 cap.</p>
+<p data-facts="skipped:0">The skipped findings were ranked below the maxFindings cap.</p>
+<p data-facts="F1">Nothing currently needs your input.</p>
+<p data-facts="refused:f-8c552c719c">Finding f-8c552c719c (javascript:S6861) was refused because the fix undoes a deliberate design.</p>
+<p data-facts="refused:f-8c552c719c">The doc comment says eager_effects_used is an exported let so bundlers can treat it as constant false when eager_effect isn&#39;t bundled, which lets them strip eager-effect handling from apps that use neither $inspect nor $state.eager.</p>
+<p data-facts="refused:f-8c552c719c">A property on a mutable exported object (eager_effects_state.used) cannot be folded that way, so apps likely ship more code after the change.</p>
+<p data-facts="refused:f-8c552c719c">The fixer admits this and did not measure the effect.</p>
 </section>
 <section id="needs-you">
 <h2>Needs you</h2>
@@ -40,39 +37,7 @@
 <h2>Refused and why</h2>
 <ul>
 <li>javascript:S6861 packages/svelte/src/internal/client/reactivity/effects.js [source touched-file backlog]: The fix undoes a deliberate design. The doc comment says `eager_effects_used` is an exported `let` so bundlers can treat it as constant `false` when `eager_effect` isn&#39;t bundled. That lets them strip the eager-effect handling from apps that use neither `$inspect` nor `$state.eager`. A property on a mutable exported object (`eager_effects_state.used`) cannot be folded that way, so those apps likely ship more code. The fixer admits this and did not measure it.</li>
-<li>Skipped AaKSa99Ti3wRhyAglkA6: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa95yi3wRhyAglkAZ: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98bi3wRhyAglkAg: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ni3wRhyAglkAu: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Ai3wRhyAglj-I: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa90ii3wRhyAglj9p: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa90qi3wRhyAglj9r: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa90qi3wRhyAglj9s: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91qi3wRhyAglj92: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Hi3wRhyAglj-M: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-m: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa-Abi3wRhyAglkCA: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa-Abi3wRhyAglkCB: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa-Abi3wRhyAglkCC: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa-Abi3wRhyAglkCD: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa96ei3wRhyAglkAa: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa95yi3wRhyAglkAX: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa95yi3wRhyAglkAY: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa97ci3wRhyAglkAc: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa97ci3wRhyAglkAd: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-e: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-f: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-g: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-h: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-i: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-j: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-k: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-l: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-n: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-o: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-p: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-q: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-r: ranked below the maxFindings cap</li>
+<li>Skipped 33 issues: ranked below the maxFindings cap</li>
 </ul>
 </section>
 <section id="gate-history">
@@ -112,6 +77,7 @@
 <rect x="709.8" y="75" width="2.0" height="14" fill="#f59e0b"><title>guard skip 0s</title></rect>
 <rect x="709.8" y="97" width="2.0" height="14" fill="#f59e0b"><title>guard skip 0s</title></rect>
 <rect x="709.8" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 4s</title></rect>
+<rect x="710.0" y="31" width="2.0" height="14" fill="#64748b"><title>publish_report ok 0s</title></rect>
 <line x1="150.0" y1="22" x2="150.0" y2="120" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
 <text x="150" y="134" font-size="10">16:30:01</text>
 <text x="710" y="134" font-size="10" text-anchor="end">19:59:24 UTC</text>
@@ -120,9 +86,7 @@
 </section>
 <section id="memory">
 <h2>Memory</h2>
-<ul>
-<li>Pattern javascript:S6861 in packages/svelte/src/internal/client/reactivity/effects.js was refused (The fix undoes a deliberate design. The doc comment says `eager_effects_used` is an exported `let` so bundlers can tr...), the verifier judged it not a real finding. Totals: merged 0, refused 1, needs you 1, false positive 1.</li>
-</ul>
+<p>Nothing new learned tonight.</p>
 </section>
 <section id="replay-score">
 <h2>Replay score</h2>
@@ -150,7 +114,7 @@
 <tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
 <tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
 <tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
-<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>tirion vortex status</td><td>optional, not enabled</td><td>exit 1</td></tr>
 <tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
 <tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
 <tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
@@ -163,7 +127,7 @@
 </section>
 <footer id="footer">
 <p>Audit log: <code>runs/r-2026-12-02/night.log</code></p>
-<p>Night auditor off shift 19:59. Generated 2026-12-20T19:59:24.694Z.</p>
+<p>Night auditor off shift 19:59. Generated 2026-12-23T12:18:19.787Z.</p>
 </footer>
 </body>
 </html>

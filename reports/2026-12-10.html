@@ -16,15 +16,12 @@
 </header>
 <section id="notes">
 <h2>Notes</h2>
-<h3>summary</h3>
-<p>One finding was selected and one was merged, with no sentences refused, none pending, and none skipped. [F1] <span class="tag">F1</span></p>
-<p>Finding f-ef6d1343f3 (typescript:S2699) was merged. [merged:f-ef6d1343f3] <span class="tag">merged:f-ef6d1343f3</span></p>
-<p>The gate for f-ef6d1343f3 passed on attempt 1. [gate:f-ef6d1343f3:1] <span class="tag">gate:f-ef6d1343f3:1</span></p>
-<p>The total cost was $1.16 Omega plus $0.08 Tirion, against a $16.00 cap. [cost] <span class="tag">cost</span></p>
-<h3>needsYou</h3>
-<p>Nothing currently needs your input. [F1] <span class="tag">F1</span></p>
-<h3>refused</h3>
-<p>No findings were refused. [F1] <span class="tag">F1</span></p>
+<p data-facts="F1">One finding was selected and one was merged, with no sentences refused, none pending, and none skipped.</p>
+<p data-facts="merged:f-ef6d1343f3">Finding f-ef6d1343f3 (typescript:S2699) was merged.</p>
+<p data-facts="gate:f-ef6d1343f3:1">The gate for f-ef6d1343f3 passed on attempt 1.</p>
+<p data-facts="cost">The total cost was $1.16 Omega plus $0.08 Tirion, against a $16.00 cap.</p>
+<p data-facts="F1">Nothing currently needs your input.</p>
+<p data-facts="F1">No findings were refused.</p>
 </section>
 <section id="needs-you">
 <h2>Needs you</h2>
@@ -62,7 +59,7 @@
 <rect x="689.6" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 2s</title></rect>
 <rect x="689.7" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
 <rect x="689.7" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
-<rect x="689.8" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="689.7" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
 <rect x="689.9" y="53" width="2.4" height="14" fill="#64748b"><title>fix ok 25s</title></rect>
 <rect x="692.3" y="53" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
 <rect x="692.6" y="53" width="3.5" height="14" fill="#64748b"><title>local_checks ok 37s</title></rect>
@@ -70,9 +67,10 @@
 <rect x="696.1" y="53" width="2.0" height="14" fill="#64748b"><title>verifier ok 6s</title></rect>
 <rect x="696.7" y="53" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
 <rect x="697.1" y="53" width="11.9" height="14" fill="#64748b"><title>gate ok 126s</title></rect>
-<rect x="709.1" y="53" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
+<rect x="709.0" y="53" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
 <rect x="709.4" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 3s</title></rect>
 <rect x="709.7" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 3s</title></rect>
+<rect x="710.0" y="31" width="2.0" height="14" fill="#64748b"><title>publish_report ok 0s</title></rect>
 <line x1="150.0" y1="22" x2="150.0" y2="76" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
 <text x="150" y="90" font-size="10">16:30:01</text>
 <text x="710" y="90" font-size="10" text-anchor="end">18:08:05 UTC</text>
@@ -81,9 +79,7 @@
 </section>
 <section id="memory">
 <h2>Memory</h2>
-<ul>
-<li>New pattern typescript:S2699 in packages/svelte/tests/signals/flush-sync.test.ts: it was merged.</li>
-</ul>
+<p>Nothing new learned tonight.</p>
 </section>
 <section id="replay-score">
 <h2>Replay score</h2>
@@ -114,7 +110,7 @@
 <tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
 <tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
 <tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
-<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>tirion vortex status</td><td>optional, not enabled</td><td>exit 1</td></tr>
 <tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
 <tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
 <tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
@@ -127,7 +123,7 @@
 </section>
 <footer id="footer">
 <p>Audit log: <code>runs/r-2026-12-10/night.log</code></p>
-<p>Night auditor off shift 18:08. Generated 2026-12-20T18:08:05.563Z.</p>
+<p>Night auditor off shift 18:08. Generated 2026-12-23T12:18:19.810Z.</p>
 </footer>
 </body>
 </html>

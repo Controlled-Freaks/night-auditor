@@ -16,14 +16,11 @@
 </header>
 <section id="notes">
 <h2>Notes</h2>
-<h3>summary</h3>
-<p>Three findings were selected, two were merged, and none were refused, with one needing attention. <span class="tag">F1</span></p>
-<p>Eight findings were skipped. <span class="tag">F1</span></p>
-<p>Total cost was $1.55 for Omega plus $0.16 for Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
-<h3>needsYou</h3>
-<p>Finding f-84bf9b10f4 (javascript:S3403) needs you because Tirion made no changes. <span class="tag">needs_you:f-84bf9b10f4</span></p>
-<h3>refused</h3>
-<p>No findings were refused. <span class="tag">F1</span></p>
+<p data-facts="F1">Three findings were selected, two were merged, and none were refused, with one needing attention.</p>
+<p data-facts="F1">Eight findings were skipped.</p>
+<p data-facts="cost">Total cost was $1.55 for Omega plus $0.16 for Tirion, against a $16.00 cap.</p>
+<p data-facts="needs_you:f-84bf9b10f4">Finding f-84bf9b10f4 (javascript:S3403) needs you because Tirion made no changes.</p>
+<p data-facts="F1">No findings were refused.</p>
 </section>
 <section id="needs-you">
 <h2>Needs you</h2>
@@ -36,20 +33,20 @@
 <h2>Reconciled (merged)</h2>
 <ul>
 <li><strong>javascript:S3403</strong> | packages/svelte/src/internal/client/reactivity/props.js:186-186 | source touched-file backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/46/files">diff</a> | 1 files, +1 -1 | tests 7340/7371 passed, 0 added | mutants killed 10/10 | verifier pass: Only the flagged line 186 changed, by two source lines. No unrelated edits.</li>
-<li><strong>javascript:S2201</strong> | packages/svelte/src/internal/client/runtime.js:1848-1848 | source touched-file backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/47/files">diff</a> | 1 files, +1 -1 | tests 7733/7766 passed, 0 added | mutants killed 0/0 | verifier pass: The diff matches the claim: one line in deep_read changes from `value.getTime();` to `void value.getTime();`. No other code changed.</li>
+<li><strong>javascript:S2201</strong> | packages/svelte/src/internal/client/runtime.js:1848-1848 | source touched-file backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/47/files">diff</a> | 1 files, +1 -1 | tests 7733/7766 passed, 0 added | no mutants on the changed lines | verifier pass: The diff matches the claim: one line in deep_read changes from `value.getTime();` to `void value.getTime();`. No other code changed.</li>
 </ul>
 </section>
 <section id="refused">
 <h2>Refused and why</h2>
 <ul>
-<li>Skipped AaKSa926i3wRhyAglj-m: Same S3403 pattern as the selected proxy.js issue, but batch.js is a high-traffic reactivity file and the pattern is lower priority than the picks above.</li>
-<li>Skipped AaKSa92qi3wRhyAglj-Z: Lower priority S3403 in deriveds.js; the limit of three findings was reached.</li>
-<li>Skipped AaKSa93fi3wRhyAglj-5: Lower priority S3403 in runtime.js; the limit of three findings was reached.</li>
-<li>Skipped AaKSa92Ri3wRhyAglj-V: Second S3403 in props.js; the limit of three findings was reached.</li>
-<li>Skipped AaKSa926i3wRhyAglj-e, AaKSa926i3wRhyAglj-f, AaKSa926i3wRhyAglj-g, AaKSa926i3wRhyAglj-h, AaKSa926i3wRhyAglj-i, AaKSa926i3wRhyAglj-j, AaKSa926i3wRhyAglj-k, AaKSa926i3wRhyAglj-l, AaKSa926i3wRhyAglj-n, AaKSa926i3wRhyAglj-o, AaKSa926i3wRhyAglj-p, AaKSa926i3wRhyAglj-q, AaKSa926i3wRhyAglj-r: S6861 in batch.js was refused 3 times in memory, so this pattern is avoided. Exporting mutable bindings is also a wide-blast-radius change.</li>
-<li>Skipped AaKSa92qi3wRhyAglj-Y, AaKSa92Oi3wRhyAglj-S, AaKSa93fi3wRhyAglj-v, AaKSa93fi3wRhyAglj-w, AaKSa93fi3wRhyAglj-x, AaKSa93fi3wRhyAglj-y, AaKSa93fi3wRhyAglj-z, AaKSa93fi3wRhyAglj-0, AaKSa93fi3wRhyAglj-1, AaKSa93fi3wRhyAglj-2, AaKSa93fi3wRhyAglj-3, AaKSa93fi3wRhyAglj-4, AaKSa93fi3wRhyAglj-6, AaKSa93fi3wRhyAglj-7: S6861 in runtime.js, deriveds.js and effects.js is a wide-blast-radius export change with a prior needs-you outcome, so it is not auto-fixable.</li>
-<li>Skipped AaKSa99Ti3wRhyAglkA4, AaKSa99Ti3wRhyAglkA5, AaKSa99Ti3wRhyAglkA6: Regex simplification in the compiler migrate file is a behavior-sensitive change with no tests in the coverage gaps to confirm equivalence.</li>
-<li>Skipped AaKSa92qi3wRhyAglj-a: Wrapping the Promise rejection reason in an Error can change error handling behavior and was not chosen within the limit.</li>
+<li>Skipped 1 issue: Same S3403 pattern as the selected proxy.js issue, but batch.js is a high-traffic reactivity file and the pattern is lower priority than the picks above.</li>
+<li>Skipped 1 issue: Lower priority S3403 in deriveds.js; the limit of three findings was reached.</li>
+<li>Skipped 1 issue: Lower priority S3403 in runtime.js; the limit of three findings was reached.</li>
+<li>Skipped 1 issue: Second S3403 in props.js; the limit of three findings was reached.</li>
+<li>Skipped 13 issues: S6861 in batch.js was refused 3 times in memory, so this pattern is avoided. Exporting mutable bindings is also a wide-blast-radius change.</li>
+<li>Skipped 14 issues: S6861 in runtime.js, deriveds.js and effects.js is a wide-blast-radius export change with a prior needs-you outcome, so it is not auto-fixable.</li>
+<li>Skipped 3 issues: Regex simplification in the compiler migrate file is a behavior-sensitive change with no tests in the coverage gaps to confirm equivalence.</li>
+<li>Skipped 1 issue: Wrapping the Promise rejection reason in an Error can change error handling behavior and was not chosen within the limit.</li>
 </ul>
 </section>
 <section id="gate-history">
@@ -73,7 +70,7 @@
 <text x="4" y="86" font-size="10">...6-12-04--f-e14837ff67</text>
 <text x="4" y="108" font-size="10">...6-12-04--f-b078558da7</text>
 <rect x="673.4" y="31" width="2.0" height="14" fill="#64748b"><title>intake ok 13s</title></rect>
-<rect x="674.2" y="31" width="5.2" height="14" fill="#64748b"><title>wait_baseline ok 93s</title></rect>
+<rect x="674.1" y="31" width="5.2" height="14" fill="#64748b"><title>wait_baseline ok 93s</title></rect>
 <rect x="679.4" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 2s</title></rect>
 <rect x="679.5" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 9s</title></rect>
 <rect x="680.0" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
@@ -106,6 +103,7 @@
 <rect x="709.4" y="97" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
 <rect x="709.7" y="97" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
 <rect x="709.9" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 2s</title></rect>
+<rect x="710.0" y="31" width="2.0" height="14" fill="#64748b"><title>publish_report ok 0s</title></rect>
 <line x1="150.0" y1="22" x2="150.0" y2="120" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
 <text x="150" y="134" font-size="10">16:30:01</text>
 <text x="710" y="134" font-size="10" text-anchor="end">19:15:56 UTC</text>
@@ -114,11 +112,7 @@
 </section>
 <section id="memory">
 <h2>Memory</h2>
-<ul>
-<li>New pattern javascript:S3403 in packages/svelte/src/internal/client/proxy.js: it needs you (Tirion made no changes).</li>
-<li>New pattern javascript:S3403 in packages/svelte/src/internal/client/reactivity/props.js: it was merged.</li>
-<li>New pattern javascript:S2201 in packages/svelte/src/internal/client/runtime.js: it was merged.</li>
-</ul>
+<p>Nothing new learned tonight.</p>
 </section>
 <section id="replay-score">
 <h2>Replay score</h2>
@@ -146,7 +140,7 @@
 <tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
 <tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
 <tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
-<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>tirion vortex status</td><td>optional, not enabled</td><td>exit 1</td></tr>
 <tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
 <tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
 <tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
@@ -159,7 +153,7 @@
 </section>
 <footer id="footer">
 <p>Audit log: <code>runs/r-2026-12-04/night.log</code></p>
-<p>Night auditor off shift 19:15. Generated 2026-12-20T19:15:56.591Z.</p>
+<p>Night auditor off shift 19:15. Generated 2026-12-23T12:18:19.795Z.</p>
 </footer>
 </body>
 </html>

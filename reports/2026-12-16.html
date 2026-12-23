@@ -16,19 +16,16 @@
 </header>
 <section id="notes">
 <h2>Notes</h2>
-<h3>summary</h3>
-<p>Three findings were selected, two were merged, and one was refused. <span class="tag">F1</span></p>
-<p>Finding f-2b04e255eb (javascript:S6861) was merged. <span class="tag">merged:f-2b04e255eb</span></p>
-<p>The gate for f-2b04e255eb passed on attempt 1. <span class="tag">gate:f-2b04e255eb:1</span></p>
-<p>Finding f-1735917c03 (javascript:S7059) was merged. <span class="tag">merged:f-1735917c03</span></p>
-<p>The gate for f-1735917c03 passed on attempt 1. <span class="tag">gate:f-1735917c03:1</span></p>
-<p>Thirty-seven findings were skipped because they ranked below the maxFindings cap. <span class="tag">F1</span></p>
-<p>The run cost $0.80 Omega plus $0.26 Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
-<h3>needsYou</h3>
-<p>No findings need your input: the count of items needing you is 0 and the count pending is 0. <span class="tag">F1</span></p>
-<h3>refused</h3>
-<p>Finding f-b42f4ae736 (javascript:S6861) was refused. <span class="tag">refused:f-b42f4ae736</span></p>
-<p>The reason given is that the fix only works around the rule: rewriting `let current_batch = null; export { current_batch };` still exports a mutable live binding with the same semantics as `export let current_batch`, so the problem S6861 targets remains. <span class="tag">refused:f-b42f4ae736</span></p>
+<p data-facts="F1">Three findings were selected, two were merged, and one was refused.</p>
+<p data-facts="merged:f-2b04e255eb">Finding f-2b04e255eb (javascript:S6861) was merged.</p>
+<p data-facts="gate:f-2b04e255eb:1">The gate for f-2b04e255eb passed on attempt 1.</p>
+<p data-facts="merged:f-1735917c03">Finding f-1735917c03 (javascript:S7059) was merged.</p>
+<p data-facts="gate:f-1735917c03:1">The gate for f-1735917c03 passed on attempt 1.</p>
+<p data-facts="F1">Thirty-seven findings were skipped because they ranked below the maxFindings cap.</p>
+<p data-facts="cost">The run cost $0.80 Omega plus $0.26 Tirion, against a $16.00 cap.</p>
+<p data-facts="F1">No findings need your input: the count of items needing you is 0 and the count pending is 0.</p>
+<p data-facts="refused:f-b42f4ae736">Finding f-b42f4ae736 (javascript:S6861) was refused.</p>
+<p data-facts="refused:f-b42f4ae736">The reason given is that the fix only works around the rule: rewriting `let current_batch = null; export { current_batch };` still exports a mutable live binding with the same semantics as `export let current_batch`, so the problem S6861 targets remains.</p>
 </section>
 <section id="needs-you">
 <h2>Needs you</h2>
@@ -45,43 +42,7 @@
 <h2>Refused and why</h2>
 <ul>
 <li>javascript:S6861 packages/svelte/src/internal/client/reactivity/batch.js [source touched-file backlog]: The fix only works around the rule. `let current_batch = null; export { current_batch };` still exports a mutable `let` binding, and the semantics are the same as `export let current_batch`. S6861 targets exactly this: other modules depending on a module-level live binding that gets reassigned. The change only rewrites the syntax and leaves that problem in place.</li>
-<li>Skipped AaKSa926i3wRhyAglj-e: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-f: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-g: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-h: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-i: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-j: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-k: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-l: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-n: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-o: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-p: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-q: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-r: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92qi3wRhyAglj-Y: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Oi3wRhyAglj-S: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Ji3wRhyAglj-Q: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Ji3wRhyAglj-R: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-u: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-v: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-w: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-x: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-y: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-z: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-0: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-1: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa90qi3wRhyAglj9r: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa90qi3wRhyAglj9s: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92-i3wRhyAglj-s: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Hi3wRhyAglj-L: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Hi3wRhyAglj-M: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Hi3wRhyAglj-O: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-m: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92qi3wRhyAglj-Z: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-5: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-8: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa943i3wRhyAglj_w: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa948i3wRhyAglkAI: ranked below the maxFindings cap</li>
+<li>Skipped 37 issues: ranked below the maxFindings cap</li>
 </ul>
 </section>
 <section id="gate-history">
@@ -104,7 +65,7 @@
 <text x="4" y="64" font-size="10">...6-12-16--f-2b04e255eb</text>
 <text x="4" y="86" font-size="10">...6-12-16--f-1735917c03</text>
 <text x="4" y="108" font-size="10">...6-12-16--f-b42f4ae736</text>
-<rect x="393.9" y="31" width="3.7" height="14" fill="#64748b"><title>intake ok 12s</title></rect>
+<rect x="393.8" y="31" width="3.7" height="14" fill="#64748b"><title>intake ok 12s</title></rect>
 <rect x="397.5" y="31" width="19.8" height="14" fill="#64748b"><title>wait_baseline ok 62s</title></rect>
 <rect x="417.3" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 3s</title></rect>
 <rect x="418.2" y="31" width="2.1" height="14" fill="#64748b"><title>auditor ok 7s</title></rect>
@@ -117,43 +78,40 @@
 <rect x="477.4" y="53" width="53.1" height="14" fill="#64748b"><title>write_tests ok 167s</title></rect>
 <rect x="530.5" y="53" width="4.1" height="14" fill="#64748b"><title>verifier ok 13s</title></rect>
 <rect x="534.6" y="53" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
-<rect x="535.8" y="53" width="38.9" height="14" fill="#64748b"><title>gate ok 122s</title></rect>
+<rect x="535.7" y="53" width="38.9" height="14" fill="#64748b"><title>gate ok 122s</title></rect>
 <rect x="574.7" y="53" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
 <rect x="576.0" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
-<rect x="577.4" y="75" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
-<rect x="577.4" y="75" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="577.3" y="75" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="577.3" y="75" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
 <rect x="578.0" y="75" width="14.2" height="14" fill="#64748b"><title>fix ok 45s</title></rect>
-<rect x="592.3" y="75" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
-<rect x="593.2" y="75" width="28.8" height="14" fill="#64748b"><title>local_checks ok 91s</title></rect>
+<rect x="592.2" y="75" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="593.1" y="75" width="28.8" height="14" fill="#64748b"><title>local_checks ok 91s</title></rect>
 <rect x="622.0" y="75" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
 <rect x="622.0" y="75" width="3.4" height="14" fill="#64748b"><title>verifier ok 11s</title></rect>
-<rect x="625.5" y="75" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
-<rect x="626.7" y="75" width="39.1" height="14" fill="#64748b"><title>gate ok 123s</title></rect>
+<rect x="625.4" y="75" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
+<rect x="626.6" y="75" width="39.1" height="14" fill="#64748b"><title>gate ok 123s</title></rect>
 <rect x="665.8" y="75" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
 <rect x="667.1" y="75" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
 <rect x="668.5" y="97" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
 <rect x="668.5" y="97" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
 <rect x="669.2" y="97" width="8.2" height="14" fill="#64748b"><title>fix ok 26s</title></rect>
 <rect x="677.3" y="97" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
-<rect x="678.3" y="97" width="25.5" height="14" fill="#64748b"><title>local_checks ok 80s</title></rect>
-<rect x="703.8" y="97" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
+<rect x="678.2" y="97" width="25.5" height="14" fill="#64748b"><title>local_checks ok 80s</title></rect>
+<rect x="703.7" y="97" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
 <rect x="703.8" y="97" width="3.6" height="14" fill="#f59e0b"><title>verifier refused 11s</title></rect>
 <rect x="707.4" y="97" width="2.0" height="14" fill="#f59e0b"><title>refuse refused 0s</title></rect>
 <rect x="707.4" y="97" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
-<rect x="708.8" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 4s</title></rect>
+<rect x="708.7" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 4s</title></rect>
+<rect x="710.0" y="31" width="2.0" height="14" fill="#64748b"><title>publish_report ok 0s</title></rect>
 <line x1="150.0" y1="22" x2="150.0" y2="120" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
 <text x="150" y="134" font-size="10">16:30:01</text>
-<text x="710" y="134" font-size="10" text-anchor="end">16:59:21 UTC</text>
+<text x="710" y="134" font-size="10" text-anchor="end">16:59:22 UTC</text>
 </svg>
 <p><span style="color:#2563eb">| boot</span> <span style="color:#16a34a">| resumed</span> <span style="color:#dc2626">| plug</span> (grey bars are steps, amber bars ended in a non-ok status)</p>
 </section>
 <section id="memory">
 <h2>Memory</h2>
-<ul>
-<li>New pattern javascript:S6861 in packages/svelte/src/internal/client/reactivity/async.js: it was merged.</li>
-<li>New pattern javascript:S7059 in packages/svelte/src/internal/client/reactivity/async.js: it was merged.</li>
-<li>Pattern javascript:S6861 in packages/svelte/src/internal/client/reactivity/batch.js was refused (The fix only works around the rule. `let current_batch = null; export { current_batch };` still exports a mutable `le...). Totals: merged 1, refused 1, needs you 0, false positive 0.</li>
-</ul>
+<p>Nothing new learned tonight.</p>
 </section>
 <section id="replay-score">
 <h2>Replay score</h2>
@@ -181,7 +139,7 @@
 <tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
 <tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
 <tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
-<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>tirion vortex status</td><td>optional, not enabled</td><td>exit 1</td></tr>
 <tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
 <tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
 <tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
@@ -194,7 +152,7 @@
 </section>
 <footer id="footer">
 <p>Audit log: <code>runs/r-2026-12-16/night.log</code></p>
-<p>Night auditor off shift 16:59. Generated 2026-12-20T16:59:22.029Z.</p>
+<p>Night auditor off shift 16:59. Generated 2026-12-23T12:18:19.827Z.</p>
 </footer>
 </body>
 </html>

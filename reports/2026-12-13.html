@@ -16,16 +16,13 @@
 </header>
 <section id="notes">
 <h2>Notes</h2>
-<h3>summary</h3>
-<p>Three findings were selected, two were merged, one needs your attention, and four were skipped. <span class="tag">F1</span></p>
-<p>Findings f-f59106acff and f-3afb6112c5, both javascript:S9383, were merged. <span class="tag">merged:f-f59106acff</span> <span class="tag">merged:f-3afb6112c5</span></p>
-<p>The gate for each merged finding passed on attempt 1. <span class="tag">gate:f-f59106acff:1</span> <span class="tag">gate:f-3afb6112c5:1</span></p>
-<p>The total cost was $1.02 Omega plus $0.39 Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
-<h3>needsYou</h3>
-<p>Finding f-d365d77256 (javascript:S3403) needs you because Tirion made no changes. <span class="tag">needs_you:f-d365d77256</span></p>
-<h3>refused</h3>
-<p>No findings were refused. <span class="tag">F1</span></p>
-<p>Finding AaKSa95Ki3wRhyAglkAS (S6861) was skipped because it has been refused 4 times across files in memory, so this pattern is avoided. <span class="tag">skipped:0</span></p>
+<p data-facts="F1">Three findings were selected, two were merged, one needs your attention, and four were skipped.</p>
+<p data-facts="merged:f-f59106acff merged:f-3afb6112c5">Findings f-f59106acff and f-3afb6112c5, both javascript:S9383, were merged.</p>
+<p data-facts="gate:f-f59106acff:1 gate:f-3afb6112c5:1">The gate for each merged finding passed on attempt 1.</p>
+<p data-facts="cost">The total cost was $1.02 Omega plus $0.39 Tirion, against a $16.00 cap.</p>
+<p data-facts="needs_you:f-d365d77256">Finding f-d365d77256 (javascript:S3403) needs you because Tirion made no changes.</p>
+<p data-facts="F1">No findings were refused.</p>
+<p data-facts="skipped:0">Finding AaKSa95Ki3wRhyAglkAS (S6861) was skipped because it has been refused 4 times across files in memory, so this pattern is avoided.</p>
 </section>
 <section id="needs-you">
 <h2>Needs you</h2>
@@ -38,16 +35,16 @@
 <h2>Reconciled (merged)</h2>
 <ul>
 <li><strong>javascript:S9383</strong> | packages/svelte/src/internal/client/reactivity/async.js:69-69 | source touched-file backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/31/files">diff</a> | 4 files, +79 -13 | tests 7794/7827 passed, 3 added | mutants killed 6/6 (before tests 4/6) | test step added a test | reruns 50/50 green | verifier pass: The source change only adds `void` before the existing `p.then(...).finally(decrement_pending)` chain in `flatten`. The rest is `rsvelte format` re-indentation, and there is no semantic change. Rejection behaviour is unchanged, as the claim says.</li>
-<li><strong>javascript:S9383</strong> | packages/svelte/src/internal/client/reactivity/async.js:456-456 | source touched-file backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/32/files">diff</a> | 1 files, +1 -1 | tests 7792/7825 passed, 0 added | mutants killed 0/0 | verifier pass: The diff matches the claim: it is a single-line change in `#continue()` at line 456, from `fn()` to `void fn()`, with nothing else touched.</li>
+<li><strong>javascript:S9383</strong> | packages/svelte/src/internal/client/reactivity/async.js:456-456 | source touched-file backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/32/files">diff</a> | 1 files, +1 -1 | tests 7792/7825 passed, 0 added | no mutants on the changed lines | verifier pass: The diff matches the claim: it is a single-line change in `#continue()` at line 456, from `fn()` to `void fn()`, with nothing else touched.</li>
 </ul>
 </section>
 <section id="refused">
 <h2>Refused and why</h2>
 <ul>
-<li>Skipped AaKSa95Ki3wRhyAglkAS: S6861 has been refused 4 times across files in memory, so this pattern is avoided.</li>
-<li>Skipped AaKSa95Di3wRhyAglkAJ: Adding or changing `then` on a class alters thenable semantics and is risky without context on intent.</li>
-<li>Skipped AaKSa95Di3wRhyAglkAK: Promise-returning callback in a void slot may be intentional; needs human review of the call site.</li>
-<li>Skipped AaKSa95Di3wRhyAglkAL, AaKSa95Di3wRhyAglkAM, AaKSa95Di3wRhyAglkAN: Minor default-parameter style issues with low impact; not selected under the 3-finding cap.</li>
+<li>Skipped 1 issue: S6861 has been refused 4 times across files in memory, so this pattern is avoided.</li>
+<li>Skipped 1 issue: Adding or changing `then` on a class alters thenable semantics and is risky without context on intent.</li>
+<li>Skipped 1 issue: Promise-returning callback in a void slot may be intentional; needs human review of the call site.</li>
+<li>Skipped 3 issues: Minor default-parameter style issues with low impact; not selected under the 3-finding cap.</li>
 </ul>
 </section>
 <section id="gate-history">
@@ -72,7 +69,7 @@
 <text x="4" y="108" font-size="10">...6-12-13--f-d365d77256</text>
 <rect x="566.2" y="31" width="2.0" height="14" fill="#64748b"><title>intake ok 12s</title></rect>
 <rect x="568.1" y="31" width="14.0" height="14" fill="#64748b"><title>wait_baseline ok 93s</title></rect>
-<rect x="582.2" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 2s</title></rect>
+<rect x="582.1" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 2s</title></rect>
 <rect x="582.5" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 7s</title></rect>
 <rect x="583.6" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
 <rect x="583.6" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
@@ -82,7 +79,7 @@
 <rect x="591.0" y="53" width="15.5" height="14" fill="#64748b"><title>local_checks ok 103s</title></rect>
 <rect x="606.6" y="53" width="46.5" height="14" fill="#64748b"><title>write_tests ok 307s</title></rect>
 <rect x="653.0" y="53" width="2.0" height="14" fill="#64748b"><title>verifier ok 12s</title></rect>
-<rect x="654.9" y="53" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
+<rect x="654.8" y="53" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
 <rect x="655.4" y="53" width="14.1" height="14" fill="#64748b"><title>gate ok 93s</title></rect>
 <rect x="669.6" y="53" width="2.0" height="14" fill="#64748b"><title>merge ok 5s</title></rect>
 <rect x="670.3" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
@@ -104,6 +101,7 @@
 <rect x="709.1" y="97" width="2.0" height="14" fill="#f59e0b"><title>needs_you needs_you 0s</title></rect>
 <rect x="709.1" y="97" width="2.0" height="14" fill="#64748b"><title>cleanup ok 2s</title></rect>
 <rect x="709.4" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 4s</title></rect>
+<rect x="710.0" y="31" width="2.0" height="14" fill="#64748b"><title>publish_report ok 0s</title></rect>
 <line x1="150.0" y1="22" x2="150.0" y2="120" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
 <text x="150" y="134" font-size="10">16:30:01</text>
 <text x="710" y="134" font-size="10" text-anchor="end">17:31:47 UTC</text>
@@ -112,11 +110,7 @@
 </section>
 <section id="memory">
 <h2>Memory</h2>
-<ul>
-<li>New pattern javascript:S9383 in packages/svelte/src/internal/client/reactivity/async.js: it was merged.</li>
-<li>Pattern javascript:S9383 in packages/svelte/src/internal/client/reactivity/async.js was merged. Totals: merged 2, refused 0, needs you 0, false positive 0.</li>
-<li>New pattern javascript:S3403 in packages/svelte/src/internal/client/reactivity/async.js: it needs you (Tirion made no changes).</li>
-</ul>
+<p>Nothing new learned tonight.</p>
 </section>
 <section id="replay-score">
 <h2>Replay score</h2>
@@ -144,7 +138,7 @@
 <tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
 <tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
 <tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
-<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>tirion vortex status</td><td>optional, not enabled</td><td>exit 1</td></tr>
 <tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
 <tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
 <tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
@@ -157,7 +151,7 @@
 </section>
 <footer id="footer">
 <p>Audit log: <code>runs/r-2026-12-13/night.log</code></p>
-<p>Night auditor off shift 17:31. Generated 2026-12-20T17:31:47.188Z.</p>
+<p>Night auditor off shift 17:31. Generated 2026-12-23T12:18:19.817Z.</p>
 </footer>
 </body>
 </html>

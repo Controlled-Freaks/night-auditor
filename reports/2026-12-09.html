@@ -16,14 +16,12 @@
 </header>
 <section id="notes">
 <h2>Notes</h2>
-<h3>summary</h3>
-<p>Three findings were selected, none merged, three refused, none needed user input, and none remained pending. <span class="tag">F1</span></p>
-<p>Thirty-seven findings were skipped because they ranked below the maxFindings cap. <span class="tag">F1</span> <span class="tag">skipped:0</span></p>
-<p>The total cost was $1.27 Omega plus $0.34 Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
-<h3>refused</h3>
-<p>Finding f-4ba47d854e (javascript:S3516) was refused because tests failed. <span class="tag">refused:f-4ba47d854e</span></p>
-<p>Finding f-f62ea85c32 (javascript:S3516) was refused because the fix only hides the S3516 warning without refactoring anything; the function still always returns the same value, and the rule&#39;s literal-matching heuristic is being dodged rather than satisfied. <span class="tag">refused:f-f62ea85c32</span></p>
-<p>Finding f-82e3a7c2c1 (javascript:S5852) was refused because the rewrite likely removes the exponential case but still leaves super-linear backtracking, since the whitespace in `\s+` overlaps with `[^&gt;&quot;&#39;]`, so the Sonar issue may not clear; using a single `\s` would remove the overlap at no cost. <span class="tag">refused:f-82e3a7c2c1</span></p>
+<p data-facts="F1">Three findings were selected, none merged, three refused, none needed user input, and none remained pending.</p>
+<p data-facts="F1 skipped:0">Thirty-seven findings were skipped because they ranked below the maxFindings cap.</p>
+<p data-facts="cost">The total cost was $1.27 Omega plus $0.34 Tirion, against a $16.00 cap.</p>
+<p data-facts="refused:f-4ba47d854e">Finding f-4ba47d854e (javascript:S3516) was refused because tests failed.</p>
+<p data-facts="refused:f-f62ea85c32">Finding f-f62ea85c32 (javascript:S3516) was refused because the fix only hides the S3516 warning without refactoring anything; the function still always returns the same value, and the rule&#39;s literal-matching heuristic is being dodged rather than satisfied.</p>
+<p data-facts="refused:f-82e3a7c2c1">Finding f-82e3a7c2c1 (javascript:S5852) was refused because the rewrite likely removes the exponential case but still leaves super-linear backtracking, since the whitespace in `\s+` overlaps with `[^&gt;&quot;&#39;]`, so the Sonar issue may not clear; using a single `\s` would remove the overlap at no cost.</p>
 </section>
 <section id="needs-you">
 <h2>Needs you</h2>
@@ -39,43 +37,7 @@
 <li>javascript:S3516 packages/svelte/src/internal/client/dev/tracing.js [source backlog]: tests failed</li>
 <li>javascript:S3516 packages/svelte/src/internal/client/reactivity/props.js [source backlog]: The fix only hides the S3516 warning; it does not refactor anything. `return target.exclude.includes(key)` always evaluates to true at that point, so the function still always returns the same value. The fixer&#39;s own comment says the deletion always succeeds. The rule&#39;s literal-matching heuristic is being dodged rather than satisfied.</li>
 <li>javascript:S5852 packages/svelte/src/compiler/phases/1-parse/index.js [source backlog]: The rewrite probably removes the exponential case, because the three alternatives inside the group start with different characters. It still leaves super-linear backtracking, though. `&lt;script\s+` is followed by `(?:[^&gt;&quot;&#39;]|...)*?`, and `[^&gt;&quot;&#39;]` also matches whitespace. With a long run of whitespace after `&lt;script` and no `lang=`, every split of that whitespace between `\s+` and the group gets tried. That is roughly O(n^2) per `&lt;script` start, and the pattern runs with /g over the whole template. javascript:S5852 also covers polynomial backtracking, so the Sonar issue may not clear. Using a single `\s` instead of `\s+` would remove the overlap at no cost.</li>
-<li>Skipped AaKSa98Zi3wRhyAglkAf: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAj: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAk: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAl: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAm: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAn: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAo: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAp: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAq: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAr: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAs: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAt: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa94Ci3wRhyAglj_U: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa94Ci3wRhyAglj_V: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa94Ci3wRhyAglj_W: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa916i3wRhyAglj-E: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Ci3wRhyAglj-J: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91zi3wRhyAglj9-: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91zi3wRhyAglj9_: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91xi3wRhyAglj94: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91xi3wRhyAglj95: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91xi3wRhyAglj96: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa914i3wRhyAglj-D: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92qi3wRhyAglj-Y: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-e: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-f: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-g: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-h: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-i: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-j: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-k: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-l: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-n: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-o: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-p: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-q: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-r: ranked below the maxFindings cap</li>
+<li>Skipped 37 issues: ranked below the maxFindings cap</li>
 </ul>
 </section>
 <section id="gate-history">
@@ -131,6 +93,7 @@
 <rect x="709.4" y="97" width="2.0" height="14" fill="#f59e0b"><title>refuse refused 0s</title></rect>
 <rect x="709.4" y="97" width="2.0" height="14" fill="#64748b"><title>cleanup ok 5s</title></rect>
 <rect x="709.8" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 3s</title></rect>
+<rect x="710.0" y="31" width="2.0" height="14" fill="#64748b"><title>publish_report ok 0s</title></rect>
 <line x1="150.0" y1="22" x2="150.0" y2="120" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
 <text x="150" y="134" font-size="10">16:30:01</text>
 <text x="710" y="134" font-size="10" text-anchor="end">18:28:17 UTC</text>
@@ -139,11 +102,7 @@
 </section>
 <section id="memory">
 <h2>Memory</h2>
-<ul>
-<li>New pattern javascript:S3516 in packages/svelte/src/internal/client/dev/tracing.js: it was refused (tests failed).</li>
-<li>New pattern javascript:S3516 in packages/svelte/src/internal/client/reactivity/props.js: it was refused (The fix only hides the S3516 warning; it does not refactor anything. `return target.exclude.includes(key)` always eva...), the verifier judged it not a real finding.</li>
-<li>Pattern javascript:S5852 in packages/svelte/src/compiler/phases/1-parse/index.js was refused (The rewrite probably removes the exponential case, because the three alternatives inside the group start with differe...). Totals: merged 0, refused 2, needs you 0, false positive 0. It ranks lower from now on.</li>
-</ul>
+<p>Nothing new learned tonight.</p>
 </section>
 <section id="replay-score">
 <h2>Replay score</h2>
@@ -171,7 +130,7 @@
 <tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
 <tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
 <tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
-<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>tirion vortex status</td><td>optional, not enabled</td><td>exit 1</td></tr>
 <tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
 <tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
 <tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
@@ -184,7 +143,7 @@
 </section>
 <footer id="footer">
 <p>Audit log: <code>runs/r-2026-12-09/night.log</code></p>
-<p>Night auditor off shift 18:28. Generated 2026-12-20T18:28:17.248Z.</p>
+<p>Night auditor off shift 18:28. Generated 2026-12-23T12:18:19.808Z.</p>
 </footer>
 </body>
 </html>

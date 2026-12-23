@@ -16,19 +16,16 @@
 </header>
 <section id="notes">
 <h2>Notes</h2>
-<h3>summary</h3>
-<p>Three findings were selected, two were merged, one was refused, and none are pending. <span class="tag">F1</span></p>
-<p>Finding f-bcb238d8c7 (javascript:S6861) was merged after its gate passed on attempt 1. <span class="tag">merged:f-bcb238d8c7</span> <span class="tag">gate:f-bcb238d8c7:1</span></p>
-<p>Finding f-22e469fd94 (javascript:S6861) was merged after its gate passed on attempt 1. <span class="tag">merged:f-22e469fd94</span> <span class="tag">gate:f-22e469fd94:1</span></p>
-<p>Thirty-seven findings were skipped because they ranked below the maxFindings cap. <span class="tag">F1</span> <span class="tag">skipped:0</span></p>
-<p>The run cost $1.69 Omega plus $0.75 Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
-<h3>needsYou</h3>
-<p>No findings currently need your input. <span class="tag">F1</span></p>
-<h3>refused</h3>
-<p>Finding f-e755086459 (javascript:S6861) was refused. <span class="tag">refused:f-e755086459</span></p>
-<p>The fix changes runtime semantics rather than just the lint rule, because the global `document` used to be bound in `init_operations()` and is now captured once when the module is evaluated. <span class="tag">refused:f-e755086459</span></p>
-<p>Environments that define or replace `document` after the module is imported would keep a stale value or undefined, including SSR-then-hydrate setups, test harnesses that create a fresh jsdom per test, and custom bundling or polyfill orders. <span class="tag">refused:f-e755086459</span></p>
-<p>The fixer acknowledged this risk but did not mitigate it, and the finding is marked high-risk in a core DOM file. <span class="tag">refused:f-e755086459</span></p>
+<p data-facts="F1">Three findings were selected, two were merged, one was refused, and none are pending.</p>
+<p data-facts="merged:f-bcb238d8c7 gate:f-bcb238d8c7:1">Finding f-bcb238d8c7 (javascript:S6861) was merged after its gate passed on attempt 1.</p>
+<p data-facts="merged:f-22e469fd94 gate:f-22e469fd94:1">Finding f-22e469fd94 (javascript:S6861) was merged after its gate passed on attempt 1.</p>
+<p data-facts="F1 skipped:0">Thirty-seven findings were skipped because they ranked below the maxFindings cap.</p>
+<p data-facts="cost">The run cost $1.69 Omega plus $0.75 Tirion, against a $16.00 cap.</p>
+<p data-facts="F1">No findings currently need your input.</p>
+<p data-facts="refused:f-e755086459">Finding f-e755086459 (javascript:S6861) was refused.</p>
+<p data-facts="refused:f-e755086459">The fix changes runtime semantics rather than just the lint rule, because the global `document` used to be bound in `init_operations()` and is now captured once when the module is evaluated.</p>
+<p data-facts="refused:f-e755086459">Environments that define or replace `document` after the module is imported would keep a stale value or undefined, including SSR-then-hydrate setups, test harnesses that create a fresh jsdom per test, and custom bundling or polyfill orders.</p>
+<p data-facts="refused:f-e755086459">The fixer acknowledged this risk but did not mitigate it, and the finding is marked high-risk in a core DOM file.</p>
 </section>
 <section id="needs-you">
 <h2>Needs you</h2>
@@ -45,43 +42,7 @@
 <h2>Refused and why</h2>
 <ul>
 <li>javascript:S6861 packages/svelte/src/internal/client/dom/operations.js [source touched-file backlog]: The fix changes runtime semantics, not just the lint rule. `$document` used to be bound in `init_operations()`. It is now captured once, when the module is evaluated. Any environment that defines or replaces the global `document` after this module is imported will keep a stale value or `undefined`. That includes SSR-then-hydrate setups, test harnesses that create a fresh jsdom per test, and custom bundling or polyfill orders. The fixer acknowledges this but did not mitigate it, and the finding is marked high-risk in a core DOM file.</li>
-<li>Skipped AaKSa91xi3wRhyAglj96: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92qi3wRhyAglj-Y: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Ji3wRhyAglj-Q: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Ji3wRhyAglj-R: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-v: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-w: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-x: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa95yi3wRhyAglkAZ: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91Di3wRhyAglj9u: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91Di3wRhyAglj9v: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91xi3wRhyAglj97: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91xi3wRhyAglj98: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa913i3wRhyAglj-B: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa913i3wRhyAglj-C: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92-i3wRhyAglj-s: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Hi3wRhyAglj-M: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-m: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92qi3wRhyAglj-Z: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-5: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa95Di3wRhyAglkAJ: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa95Di3wRhyAglkAK: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa94Hi3wRhyAglj_b: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa94Hi3wRhyAglj_c: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa94Hi3wRhyAglj_d: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-e: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-f: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-g: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-h: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-i: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-j: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-k: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-l: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-n: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-o: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-p: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-q: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-r: ranked below the maxFindings cap</li>
+<li>Skipped 37 issues: ranked below the maxFindings cap</li>
 </ul>
 </section>
 <section id="gate-history">
@@ -126,7 +87,7 @@
 <rect x="669.5" y="75" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
 <rect x="669.7" y="75" width="6.9" height="14" fill="#64748b"><title>local_checks ok 145s</title></rect>
 <rect x="676.6" y="75" width="9.4" height="14" fill="#64748b"><title>write_tests ok 196s</title></rect>
-<rect x="686.0" y="75" width="2.0" height="14" fill="#64748b"><title>verifier ok 16s</title></rect>
+<rect x="685.9" y="75" width="2.0" height="14" fill="#64748b"><title>verifier ok 16s</title></rect>
 <rect x="686.7" y="75" width="2.0" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
 <rect x="686.9" y="75" width="4.4" height="14" fill="#64748b"><title>gate ok 93s</title></rect>
 <rect x="691.3" y="75" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
@@ -134,13 +95,14 @@
 <rect x="691.8" y="97" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
 <rect x="691.8" y="97" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
 <rect x="691.9" y="97" width="2.4" height="14" fill="#64748b"><title>fix ok 50s</title></rect>
-<rect x="694.3" y="97" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
+<rect x="694.2" y="97" width="2.0" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
 <rect x="694.4" y="97" width="6.3" height="14" fill="#64748b"><title>local_checks ok 131s</title></rect>
 <rect x="700.7" y="97" width="8.3" height="14" fill="#64748b"><title>write_tests ok 173s</title></rect>
 <rect x="708.9" y="97" width="2.0" height="14" fill="#f59e0b"><title>verifier refused 14s</title></rect>
 <rect x="709.6" y="97" width="2.0" height="14" fill="#f59e0b"><title>refuse refused 0s</title></rect>
 <rect x="709.6" y="97" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
 <rect x="709.8" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 4s</title></rect>
+<rect x="710.0" y="31" width="2.0" height="14" fill="#64748b"><title>publish_report ok 0s</title></rect>
 <line x1="150.0" y1="22" x2="150.0" y2="120" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
 <text x="150" y="134" font-size="10">16:30:01</text>
 <text x="710" y="134" font-size="10" text-anchor="end">19:45:51 UTC</text>
@@ -149,11 +111,7 @@
 </section>
 <section id="memory">
 <h2>Memory</h2>
-<ul>
-<li>New pattern javascript:S6861 in packages/svelte/src/internal/client/dev/tracing.js: it was merged.</li>
-<li>New pattern javascript:S6861 in packages/svelte/src/internal/client/dom/operations.js: it was merged.</li>
-<li>Pattern javascript:S6861 in packages/svelte/src/internal/client/dom/operations.js was refused (The fix changes runtime semantics, not just the lint rule. `$document` used to be bound in `init_operations()`. It is...). Totals: merged 1, refused 1, needs you 0, false positive 0.</li>
-</ul>
+<p>Nothing new learned tonight.</p>
 </section>
 <section id="replay-score">
 <h2>Replay score</h2>
@@ -181,7 +139,7 @@
 <tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
 <tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
 <tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
-<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>tirion vortex status</td><td>optional, not enabled</td><td>exit 1</td></tr>
 <tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
 <tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
 <tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
@@ -194,7 +152,7 @@
 </section>
 <footer id="footer">
 <p>Audit log: <code>runs/r-2026-12-03/night.log</code></p>
-<p>Night auditor off shift 19:45. Generated 2026-12-20T19:45:51.660Z.</p>
+<p>Night auditor off shift 19:45. Generated 2026-12-23T12:18:19.791Z.</p>
 </footer>
 </body>
 </html>

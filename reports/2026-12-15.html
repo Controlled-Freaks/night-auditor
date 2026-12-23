@@ -16,19 +16,15 @@
 </header>
 <section id="notes">
 <h2>Notes</h2>
-<h3>summary</h3>
-<p>Three findings were selected, one was merged, one was refused, and one needs your attention, with none pending. <span class="tag">F1</span></p>
-<p>Thirty-seven findings were skipped because they ranked below the maxFindings cap. <span class="tag">F1</span> <span class="tag">skipped:0</span> <span class="tag">skipped:36</span></p>
-<p>The total cost was $0.87 for Omega plus $0.19 for Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
-<h3>needsYou</h3>
-<p>Finding f-38d6a484a3 (javascript:S6861) needs you because Tirion made no changes. <span class="tag">needs_you:f-38d6a484a3</span></p>
-<h3>refused</h3>
-<p>Finding f-4f86f352e0 (javascript:S6861) was refused because the change does not resolve the finding. <span class="tag">refused:f-4f86f352e0</span></p>
-<p>S6861 is modeled on import/no-mutable-exports, which flags any exported let binding, including the specifier form let x; export { x };, not only export let x. <span class="tag">refused:f-4f86f352e0</span></p>
-<p>The hydrate_node binding is still an exported mutable let, so the issue should still be reported. <span class="tag">refused:f-4f86f352e0</span></p>
-<h3>merged</h3>
-<p>Finding f-c78309ffab (javascript:S6861) was merged. <span class="tag">merged:f-c78309ffab</span></p>
-<p>Its gate passed on the first attempt. <span class="tag">gate:f-c78309ffab:1</span></p>
+<p data-facts="F1">Three findings were selected, one was merged, one was refused, and one needs your attention, with none pending.</p>
+<p data-facts="F1 skipped:0 skipped:36">Thirty-seven findings were skipped because they ranked below the maxFindings cap.</p>
+<p data-facts="cost">The total cost was $0.87 for Omega plus $0.19 for Tirion, against a $16.00 cap.</p>
+<p data-facts="needs_you:f-38d6a484a3">Finding f-38d6a484a3 (javascript:S6861) needs you because Tirion made no changes.</p>
+<p data-facts="refused:f-4f86f352e0">Finding f-4f86f352e0 (javascript:S6861) was refused because the change does not resolve the finding.</p>
+<p data-facts="refused:f-4f86f352e0">S6861 is modeled on import/no-mutable-exports, which flags any exported let binding, including the specifier form let x; export { x };, not only export let x.</p>
+<p data-facts="refused:f-4f86f352e0">The hydrate_node binding is still an exported mutable let, so the issue should still be reported.</p>
+<p data-facts="merged:f-c78309ffab">Finding f-c78309ffab (javascript:S6861) was merged.</p>
+<p data-facts="gate:f-c78309ffab:1">Its gate passed on the first attempt.</p>
 </section>
 <section id="needs-you">
 <h2>Needs you</h2>
@@ -47,43 +43,7 @@
 <h2>Refused and why</h2>
 <ul>
 <li>javascript:S6861 packages/svelte/src/internal/client/dom/hydration.js [source touched-file backlog]: The change does not resolve the finding. S6861 is modeled on `import/no-mutable-exports`, which flags any exported `let` binding. That includes the specifier form `let x; export { x };`, not only `export let x`. `hydrate_node` is still an exported mutable `let` binding, so the issue should still be reported.</li>
-<li>Skipped AaKSa926i3wRhyAglj-d: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-e: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-f: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-g: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-h: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-i: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-j: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-k: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-l: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-n: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-o: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-p: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-q: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-r: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92qi3wRhyAglj-Y: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Oi3wRhyAglj-S: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Ji3wRhyAglj-Q: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Ji3wRhyAglj-R: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa94Ai3wRhyAglj_R: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-u: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-v: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-w: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-x: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-y: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-z: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-0: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-1: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa90fi3wRhyAglj9o: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Hi3wRhyAglj-L: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Hi3wRhyAglj-M: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Hi3wRhyAglj-O: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-m: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92qi3wRhyAglj-Z: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa94Ai3wRhyAglj_S: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa94Ai3wRhyAglj_T: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-5: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa93fi3wRhyAglj-8: ranked below the maxFindings cap</li>
+<li>Skipped 37 issues: ranked below the maxFindings cap</li>
 </ul>
 </section>
 <section id="gate-history">
@@ -106,11 +66,11 @@
 <text x="4" y="64" font-size="10">...6-12-15--f-c78309ffab</text>
 <text x="4" y="86" font-size="10">...6-12-15--f-38d6a484a3</text>
 <text x="4" y="108" font-size="10">...6-12-15--f-4f86f352e0</text>
-<rect x="580.4" y="31" width="3.0" height="14" fill="#64748b"><title>intake ok 12s</title></rect>
+<rect x="580.3" y="31" width="3.0" height="14" fill="#64748b"><title>intake ok 12s</title></rect>
 <rect x="583.3" y="31" width="22.5" height="14" fill="#64748b"><title>wait_baseline ok 92s</title></rect>
 <rect x="605.8" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 2s</title></rect>
-<rect x="606.3" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 7s</title></rect>
-<rect x="608.1" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
+<rect x="606.2" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 7s</title></rect>
+<rect x="608.0" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
 <rect x="608.1" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
 <rect x="608.1" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
 <rect x="608.6" y="53" width="5.6" height="14" fill="#64748b"><title>fix ok 23s</title></rect>
@@ -135,9 +95,10 @@
 <rect x="686.4" y="97" width="19.5" height="14" fill="#64748b"><title>local_checks ok 80s</title></rect>
 <rect x="705.9" y="97" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
 <rect x="705.9" y="97" width="2.3" height="14" fill="#f59e0b"><title>verifier refused 10s</title></rect>
-<rect x="708.3" y="97" width="2.0" height="14" fill="#f59e0b"><title>refuse refused 0s</title></rect>
-<rect x="708.3" y="97" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
+<rect x="708.2" y="97" width="2.0" height="14" fill="#f59e0b"><title>refuse refused 0s</title></rect>
+<rect x="708.2" y="97" width="2.0" height="14" fill="#64748b"><title>cleanup ok 4s</title></rect>
 <rect x="709.3" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 3s</title></rect>
+<rect x="710.0" y="31" width="2.0" height="14" fill="#64748b"><title>publish_report ok 0s</title></rect>
 <line x1="150.0" y1="22" x2="150.0" y2="120" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
 <text x="150" y="134" font-size="10">16:30:01</text>
 <text x="710" y="134" font-size="10" text-anchor="end">17:08:12 UTC</text>
@@ -146,11 +107,7 @@
 </section>
 <section id="memory">
 <h2>Memory</h2>
-<ul>
-<li>New pattern javascript:S6861 in packages/svelte/src/internal/client/dom/hydration.js: it was merged.</li>
-<li>Pattern javascript:S6861 in packages/svelte/src/internal/client/dom/hydration.js needs you (Tirion made no changes). Totals: merged 1, refused 0, needs you 1, false positive 0.</li>
-<li>Pattern javascript:S6861 in packages/svelte/src/internal/client/dom/hydration.js was refused (The change does not resolve the finding. S6861 is modeled on `import/no-mutable-exports`, which flags any exported `l...), the verifier judged it not a real finding. Totals: merged 1, refused 1, needs you 1, false positive 1.</li>
-</ul>
+<p>Nothing new learned tonight.</p>
 </section>
 <section id="replay-score">
 <h2>Replay score</h2>
@@ -178,7 +135,7 @@
 <tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
 <tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
 <tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
-<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>tirion vortex status</td><td>optional, not enabled</td><td>exit 1</td></tr>
 <tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
 <tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
 <tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
@@ -191,7 +148,7 @@
 </section>
 <footer id="footer">
 <p>Audit log: <code>runs/r-2026-12-15/night.log</code></p>
-<p>Night auditor off shift 17:08. Generated 2026-12-20T17:08:12.463Z.</p>
+<p>Night auditor off shift 17:08. Generated 2026-12-23T12:18:19.823Z.</p>
 </footer>
 </body>
 </html>

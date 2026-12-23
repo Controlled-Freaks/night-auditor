@@ -16,19 +16,16 @@
 </header>
 <section id="notes">
 <h2>Notes</h2>
-<h3>summary</h3>
-<p>Three findings were selected, one was merged, two were refused, and 37 were skipped. <span class="tag">F1</span></p>
-<p>The merged finding was f-22a2614ac5 (javascript:S6861). <span class="tag">merged:f-22a2614ac5</span></p>
-<p>Its gate passed on attempt 1. <span class="tag">gate:f-22a2614ac5:1</span></p>
-<p>The skipped findings were ranked below the maxFindings cap. <span class="tag">skipped:0</span> <span class="tag">skipped:36</span></p>
-<p>The run cost $1.48 Omega plus $0.52 Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
-<h3>needsYou</h3>
-<p>No findings currently need your input. <span class="tag">F1</span></p>
-<h3>refused</h3>
-<p>Finding f-f68a4ba071 (javascript:S6861) was refused because the change does not fix the issue. <span class="tag">refused:f-f68a4ba071</span></p>
-<p>After the change, filename is still a let that reset() and adjust() reassign, and it is still exported as a live binding through export { filename }. <span class="tag">refused:f-f68a4ba071</span></p>
-<p>Finding f-54569077c0 (javascript:S6861) was refused because the change does not plausibly fix the finding. <span class="tag">refused:f-54569077c0</span></p>
-<p>The let component_name followed by export { component_name } behaves exactly like export let component_name, both exporting a mutable live binding, so the finding most likely remains. <span class="tag">refused:f-54569077c0</span></p>
+<p data-facts="F1">Three findings were selected, one was merged, two were refused, and 37 were skipped.</p>
+<p data-facts="merged:f-22a2614ac5">The merged finding was f-22a2614ac5 (javascript:S6861).</p>
+<p data-facts="gate:f-22a2614ac5:1">Its gate passed on attempt 1.</p>
+<p data-facts="skipped:0 skipped:36">The skipped findings were ranked below the maxFindings cap.</p>
+<p data-facts="cost">The run cost $1.48 Omega plus $0.52 Tirion, against a $16.00 cap.</p>
+<p data-facts="F1">No findings currently need your input.</p>
+<p data-facts="refused:f-f68a4ba071">Finding f-f68a4ba071 (javascript:S6861) was refused because the change does not fix the issue.</p>
+<p data-facts="refused:f-f68a4ba071">After the change, filename is still a let that reset() and adjust() reassign, and it is still exported as a live binding through export { filename }.</p>
+<p data-facts="refused:f-54569077c0">Finding f-54569077c0 (javascript:S6861) was refused because the change does not plausibly fix the finding.</p>
+<p data-facts="refused:f-54569077c0">The let component_name followed by export { component_name } behaves exactly like export let component_name, both exporting a mutable live binding, so the finding most likely remains.</p>
 </section>
 <section id="needs-you">
 <h2>Needs you</h2>
@@ -45,43 +42,7 @@
 <ul>
 <li>javascript:S6861 packages/svelte/src/compiler/state.js [source backlog]: The change does not fix the issue. S6861 flags exporting a mutable binding. After the change, `filename` is still a `let` that `reset()` and `adjust()` reassign, and it is still exported as a live binding through `export { filename }`. Mutability and the exported surface are unchanged; only the syntax differs.</li>
 <li>javascript:S6861 packages/svelte/src/compiler/state.js [source backlog]: The change does not plausibly fix the finding. `let component_name; export { component_name };` behaves exactly like `export let component_name`: both export a mutable live binding. S6861 (equivalent to import/no-mutable-exports) also flags `let` variables exported through `export { ... }` specifiers. The finding most likely remains, so the edit only changes the syntax, not the problem.</li>
-<li>Skipped AaKSa98ki3wRhyAglkAm: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAn: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAo: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAp: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAq: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAr: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAs: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa98ki3wRhyAglkAt: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa94Ci3wRhyAglj_U: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa94Ci3wRhyAglj_V: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa94Ci3wRhyAglj_W: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa916i3wRhyAglj-E: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Ci3wRhyAglj-J: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91zi3wRhyAglj9-: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91zi3wRhyAglj9_: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91xi3wRhyAglj94: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91xi3wRhyAglj95: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa91xi3wRhyAglj96: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa914i3wRhyAglj-D: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92qi3wRhyAglj-Y: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Oi3wRhyAglj-S: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Ji3wRhyAglj-Q: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92Ji3wRhyAglj-R: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa92si3wRhyAglj-b: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-e: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-f: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-g: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-h: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-i: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-j: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-k: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-l: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-n: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-o: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-p: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-q: ranked below the maxFindings cap</li>
-<li>Skipped AaKSa926i3wRhyAglj-r: ranked below the maxFindings cap</li>
+<li>Skipped 37 issues: ranked below the maxFindings cap</li>
 </ul>
 </section>
 <section id="gate-history">
@@ -105,9 +66,9 @@
 <text x="4" y="86" font-size="10">...6-12-06--f-f68a4ba071</text>
 <text x="4" y="108" font-size="10">...6-12-06--f-54569077c0</text>
 <rect x="639.5" y="31" width="2.0" height="14" fill="#64748b"><title>intake ok 12s</title></rect>
-<rect x="640.3" y="31" width="5.6" height="14" fill="#64748b"><title>wait_baseline ok 93s</title></rect>
-<rect x="645.9" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 2s</title></rect>
-<rect x="646.0" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 10s</title></rect>
+<rect x="640.2" y="31" width="5.6" height="14" fill="#64748b"><title>wait_baseline ok 93s</title></rect>
+<rect x="645.8" y="31" width="2.0" height="14" fill="#64748b"><title>fetch_findings ok 2s</title></rect>
+<rect x="645.9" y="31" width="2.0" height="14" fill="#64748b"><title>auditor ok 10s</title></rect>
 <rect x="646.5" y="31" width="2.0" height="14" fill="#64748b"><title>save_ledger ok 0s</title></rect>
 <rect x="646.5" y="53" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
 <rect x="646.5" y="53" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
@@ -119,7 +80,7 @@
 <rect x="671.4" y="53" width="2.0" height="14" fill="#64748b"><title>open_pr ok 6s</title></rect>
 <rect x="671.7" y="53" width="5.6" height="14" fill="#64748b"><title>gate ok 93s</title></rect>
 <rect x="677.3" y="53" width="2.0" height="14" fill="#64748b"><title>merge ok 4s</title></rect>
-<rect x="677.6" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 5s</title></rect>
+<rect x="677.5" y="53" width="2.0" height="14" fill="#64748b"><title>cleanup ok 5s</title></rect>
 <rect x="677.8" y="75" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
 <rect x="677.8" y="75" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
 <rect x="678.0" y="75" width="2.0" height="14" fill="#64748b"><title>fix ok 28s</title></rect>
@@ -139,6 +100,7 @@
 <rect x="709.5" y="97" width="2.0" height="14" fill="#f59e0b"><title>refuse refused 0s</title></rect>
 <rect x="709.5" y="97" width="2.0" height="14" fill="#64748b"><title>cleanup ok 5s</title></rect>
 <rect x="709.8" y="31" width="2.0" height="14" fill="#64748b"><title>reporter ok 4s</title></rect>
+<rect x="710.0" y="31" width="2.0" height="14" fill="#64748b"><title>publish_report ok 0s</title></rect>
 <line x1="150.0" y1="22" x2="150.0" y2="120" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
 <text x="150" y="134" font-size="10">16:30:01</text>
 <text x="710" y="134" font-size="10" text-anchor="end">19:05:06 UTC</text>
@@ -147,11 +109,7 @@
 </section>
 <section id="memory">
 <h2>Memory</h2>
-<ul>
-<li>New pattern javascript:S6861 in packages/svelte/src/compiler/state.js: it was merged.</li>
-<li>Pattern javascript:S6861 in packages/svelte/src/compiler/state.js was refused (The change does not fix the issue. S6861 flags exporting a mutable binding. After the change, `filename` is still a `...). Totals: merged 1, refused 1, needs you 0, false positive 0.</li>
-<li>Pattern javascript:S6861 in packages/svelte/src/compiler/state.js was refused (The change does not plausibly fix the finding. `let component_name; export { component_name };` behaves exactly like ...). Totals: merged 1, refused 2, needs you 0, false positive 0. It ranks lower from now on.</li>
-</ul>
+<p>Nothing new learned tonight.</p>
 </section>
 <section id="replay-score">
 <h2>Replay score</h2>
@@ -179,7 +137,7 @@
 <tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
 <tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
 <tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
-<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>tirion vortex status</td><td>optional, not enabled</td><td>exit 1</td></tr>
 <tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
 <tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
 <tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
@@ -192,7 +150,7 @@
 </section>
 <footer id="footer">
 <p>Audit log: <code>runs/r-2026-12-06/night.log</code></p>
-<p>Night auditor off shift 19:05. Generated 2026-12-20T19:05:06.300Z.</p>
+<p>Night auditor off shift 19:05. Generated 2026-12-23T12:18:19.798Z.</p>
 </footer>
 </body>
 </html>

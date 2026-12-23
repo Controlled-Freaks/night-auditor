@@ -16,17 +16,14 @@
 </header>
 <section id="notes">
 <h2>Notes</h2>
-<h3>summary</h3>
-<p>Two findings were selected, one was merged, none were refused, one needs your attention, and two were skipped. <span class="tag">F1</span></p>
-<p>The cost was $0.67 for Omega plus $0.30 for Tirion, against a $16.00 cap. <span class="tag">cost</span></p>
-<h3>needsYou</h3>
-<p>Finding f-5a52d66fd9 (javascript:S6679) needs you because its gate stayed red after one refix. <span class="tag">needs_you:f-5a52d66fd9</span></p>
-<p>The gate for f-5a52d66fd9 returned ERROR on attempt 1. <span class="tag">gate:f-5a52d66fd9:1</span></p>
-<p>The gate for f-5a52d66fd9 returned ERROR again on attempt 2. <span class="tag">gate:f-5a52d66fd9:2</span></p>
-<h3>refused</h3>
-<p>Finding f-ee09dbe73a (javascript:S9383) was merged, and its gate passed on attempt 1. <span class="tag">merged:f-ee09dbe73a</span> <span class="tag">gate:f-ee09dbe73a:1</span></p>
-<p>Thirteen exported var flags in utils.js (AaKSa94fi3wRhyAglj_j through AaKSa94fi3wRhyAglj_v) were skipped, because they are likely reassigned or substituted by the build and test tooling and changing them to const could break builds with high blast radius. <span class="tag">skipped:0</span></p>
-<p>Three regex simplifications in the migrate compiler (AaKSa99Ti3wRhyAglkA4 through AaKSa99Ti3wRhyAglkA6) were skipped, because without the regex bodies equivalence cannot be verified, the risk is medium, and the N limit is better spent elsewhere. <span class="tag">skipped:1</span></p>
+<p data-facts="F1">Two findings were selected, one was merged, none were refused, one needs your attention, and two were skipped.</p>
+<p data-facts="cost">The cost was $0.67 for Omega plus $0.30 for Tirion, against a $16.00 cap.</p>
+<p data-facts="needs_you:f-5a52d66fd9">Finding f-5a52d66fd9 (javascript:S6679) needs you because its gate stayed red after one refix.</p>
+<p data-facts="gate:f-5a52d66fd9:1">The gate for f-5a52d66fd9 returned ERROR on attempt 1.</p>
+<p data-facts="gate:f-5a52d66fd9:2">The gate for f-5a52d66fd9 returned ERROR again on attempt 2.</p>
+<p data-facts="merged:f-ee09dbe73a gate:f-ee09dbe73a:1">Finding f-ee09dbe73a (javascript:S9383) was merged, and its gate passed on attempt 1.</p>
+<p data-facts="skipped:0">Thirteen exported var flags in utils.js (AaKSa94fi3wRhyAglj_j through AaKSa94fi3wRhyAglj_v) were skipped, because they are likely reassigned or substituted by the build and test tooling and changing them to const could break builds with high blast radius.</p>
+<p data-facts="skipped:1">Three regex simplifications in the migrate compiler (AaKSa99Ti3wRhyAglkA4 through AaKSa99Ti3wRhyAglkA6) were skipped, because without the regex bodies equivalence cannot be verified, the risk is medium, and the N limit is better spent elsewhere.</p>
 </section>
 <section id="needs-you">
 <h2>Needs you</h2>
@@ -38,19 +35,21 @@
 <section id="reconciled">
 <h2>Reconciled (merged)</h2>
 <ul>
-<li><strong>javascript:S9383</strong> | packages/svelte/src/motion/tweened.js:314-314 | source touched-file backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/22/files">diff</a> | 1 files, +1 -1 | tests 26/26 passed, 0 added | mutants killed 0/0 | verifier pass: The diff is a single source line at packages/svelte/src/motion/tweened.js:314, the line the finding flagged. It changes `this.set(v);` to `void this.set(v);` in the `target` setter.</li>
+<li><strong>javascript:S9383</strong> | packages/svelte/src/motion/tweened.js:314-314 | source touched-file backlog | <a href="https://github.com/Controlled-Freaks/svelte/pull/22/files">diff</a> | 1 files, +1 -1 | tests 26/26 passed, 0 added | no mutants on the changed lines | verifier pass: The diff is a single source line at packages/svelte/src/motion/tweened.js:314, the line the finding flagged. It changes `this.set(v);` to `void this.set(v);` in the `target` setter.</li>
 </ul>
 </section>
 <section id="refused">
 <h2>Refused and why</h2>
 <ul>
-<li>Skipped AaKSa94fi3wRhyAglj_j, AaKSa94fi3wRhyAglj_k, AaKSa94fi3wRhyAglj_l, AaKSa94fi3wRhyAglj_m, AaKSa94fi3wRhyAglj_n, AaKSa94fi3wRhyAglj_o, AaKSa94fi3wRhyAglj_p, AaKSa94fi3wRhyAglj_q, AaKSa94fi3wRhyAglj_r, AaKSa94fi3wRhyAglj_s, AaKSa94fi3wRhyAglj_t, AaKSa94fi3wRhyAglj_u, AaKSa94fi3wRhyAglj_v: Exported `var` flags in utils.js (DEV and similar) are likely reassigned or substituted by the build/test tooling. Changing them to const could break builds and has high blast radius.</li>
-<li>Skipped AaKSa99Ti3wRhyAglkA4, AaKSa99Ti3wRhyAglkA5, AaKSa99Ti3wRhyAglkA6: Regex simplification in the migrate compiler changes matching behavior. Without the regex bodies I cannot verify equivalence, so the risk is medium and the N limit is better spent elsewhere.</li>
+<li>Skipped 13 issues: Exported `var` flags in utils.js (DEV and similar) are likely reassigned or substituted by the build/test tooling. Changing them to const could break builds and has high blast radius.</li>
+<li>Skipped 3 issues: Regex simplification in the migrate compiler changes matching behavior. Without the regex bodies I cannot verify equivalence, so the risk is medium and the N limit is better spent elsewhere.</li>
 </ul>
 </section>
 <section id="gate-history">
 <h2>Gate history</h2>
-<p>No gate blocked a fix tonight.</p>
+<ul>
+<li>f-5a52d66fd9: blocked, refix still red, needs you. attempt 1 ERROR, attempt 2 ERROR</li>
+</ul>
 </section>
 <section id="sonar">
 <h2>Sonar deltas</h2>
@@ -79,11 +78,11 @@
 <rect x="221.1" y="53" width="2.0" height="14" fill="#64748b"><title>write_tests ok 0s</title></rect>
 <rect x="221.2" y="53" width="8.3" height="14" fill="#64748b"><title>verifier ok 9s</title></rect>
 <rect x="229.5" y="53" width="3.5" height="14" fill="#64748b"><title>open_pr ok 4s</title></rect>
-<rect x="233.0" y="53" width="112.1" height="14" fill="#64748b"><title>gate ok 122s</title></rect>
-<rect x="345.1" y="53" width="4.2" height="14" fill="#64748b"><title>merge ok 5s</title></rect>
+<rect x="233.0" y="53" width="112.0" height="14" fill="#64748b"><title>gate ok 122s</title></rect>
+<rect x="345.0" y="53" width="4.2" height="14" fill="#64748b"><title>merge ok 5s</title></rect>
 <rect x="349.2" y="53" width="2.1" height="14" fill="#64748b"><title>cleanup ok 2s</title></rect>
-<rect x="351.4" y="75" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
-<rect x="351.4" y="75" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
+<rect x="351.3" y="75" width="2.0" height="14" fill="#64748b"><title>guard ok 0s</title></rect>
+<rect x="351.3" y="75" width="2.0" height="14" fill="#64748b"><title>worktree ok 2s</title></rect>
 <rect x="353.3" y="75" width="22.9" height="14" fill="#64748b"><title>fix ok 25s</title></rect>
 <rect x="376.2" y="75" width="2.7" height="14" fill="#64748b"><title>commit_push ok 3s</title></rect>
 <rect x="378.9" y="75" width="13.4" height="14" fill="#64748b"><title>local_checks ok 15s</title></rect>
@@ -94,9 +93,10 @@
 <rect x="606.9" y="75" width="38.4" height="14" fill="#64748b"><title>refix ok 42s</title></rect>
 <rect x="645.3" y="75" width="2.9" height="14" fill="#64748b"><title>commit_push2 ok 3s</title></rect>
 <rect x="648.2" y="75" width="56.9" height="14" fill="#f59e0b"><title>gate2 needs_you 62s</title></rect>
-<rect x="705.2" y="75" width="2.0" height="14" fill="#f59e0b"><title>needs_you needs_you 0s</title></rect>
-<rect x="705.2" y="75" width="2.3" height="14" fill="#64748b"><title>cleanup ok 2s</title></rect>
-<rect x="707.5" y="31" width="2.5" height="14" fill="#64748b"><title>reporter ok 3s</title></rect>
+<rect x="705.1" y="75" width="2.0" height="14" fill="#f59e0b"><title>needs_you needs_you 0s</title></rect>
+<rect x="705.1" y="75" width="2.3" height="14" fill="#64748b"><title>cleanup ok 2s</title></rect>
+<rect x="707.4" y="31" width="2.5" height="14" fill="#64748b"><title>reporter ok 3s</title></rect>
+<rect x="710.0" y="31" width="2.0" height="14" fill="#64748b"><title>publish_report ok 0s</title></rect>
 <line x1="150.0" y1="22" x2="150.0" y2="98" stroke="#2563eb" stroke-width="2"><title>boot start</title></line>
 <text x="150" y="112" font-size="10">16:30:01</text>
 <text x="710" y="112" font-size="10" text-anchor="end">16:40:13 UTC</text>
@@ -105,10 +105,7 @@
 </section>
 <section id="memory">
 <h2>Memory</h2>
-<ul>
-<li>Pattern javascript:S9383 in packages/svelte/src/motion/tweened.js was merged. Totals: merged 2, refused 0, needs you 0, false positive 0.</li>
-<li>New pattern javascript:S6679 in packages/svelte/src/motion/tweened.js: it needs you (gate still red after one refix).</li>
-</ul>
+<p>Nothing new learned tonight.</p>
 </section>
 <section id="replay-score">
 <h2>Replay score</h2>
@@ -136,7 +133,7 @@
 <tr><td>jq</td><td>ok</td><td>jq-1.7.1-apple</td></tr>
 <tr><td>playwright headless shell</td><td>ok</td><td>chromium_headless_shell-1234</td></tr>
 <tr><td>SONAR_TOKEN</td><td>ok</td><td>set</td></tr>
-<tr><td>tirion vortex status</td><td>MISSING</td><td>exit 1</td></tr>
+<tr><td>tirion vortex status</td><td>optional, not enabled</td><td>exit 1</td></tr>
 <tr><td>free disk GB</td><td>ok</td><td>21.0 (needs 5)</td></tr>
 <tr><td>path: git</td><td>ok</td><td>/opt/homebrew/bin/git</td></tr>
 <tr><td>path: gh</td><td>ok</td><td>/opt/homebrew/bin/gh</td></tr>
@@ -149,7 +146,7 @@
 </section>
 <footer id="footer">
 <p>Audit log: <code>runs/r-2026-12-18/night.log</code></p>
-<p>Night auditor off shift 16:40. Generated 2026-12-20T16:40:13.310Z.</p>
+<p>Night auditor off shift 16:40. Generated 2026-12-23T12:18:19.833Z.</p>
 </footer>
 </body>
 </html>
